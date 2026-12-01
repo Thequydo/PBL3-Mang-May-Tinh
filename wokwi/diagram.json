@@ -1,0 +1,300 @@
+{
+  "version": 1,
+  "author": "Nhom 3 - PBL3 CAN IoT (Professional Routing)",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-c3-devkitm-1",
+      "id": "esp_node",
+      "top": 140,
+      "left": 240,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht11",
+      "top": 30,
+      "left": 40,
+      "attrs": {
+        "temperature": "28.5",
+        "humidity": "65"
+      }
+    },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr",
+      "top": 250,
+      "left": 40,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_emergency",
+      "top": 400,
+      "left": 300,
+      "attrs": {
+        "color": "red",
+        "label": "EMERGENCY (0x011)"
+      }
+    },
+    {
+      "type": "board-esp32-c3-devkitm-1",
+      "id": "esp_gateway",
+      "top": 140,
+      "left": 680,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "buzzer",
+      "top": 20,
+      "left": 680,
+      "attrs": {
+        "mode": "smooth",
+        "volume": "0.8"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_alert",
+      "top": 190,
+      "left": 860,
+      "attrs": {
+        "color": "red",
+        "label": "ALERT (GPIO 6)"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_led",
+      "top": 270,
+      "left": 850,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_can1",
+      "top": 190,
+      "left": 450,
+      "rotate": 90,
+      "attrs": {
+        "value": "120"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_can2",
+      "top": 190,
+      "left": 570,
+      "rotate": 90,
+      "attrs": {
+        "value": "120"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "dht11:VCC",
+      "esp_node:3V3",
+      "red",
+      [
+        "h30",
+        "v80",
+        "h60"
+      ]
+    ],
+    [
+      "dht11:GND",
+      "esp_node:GND.1",
+      "black",
+      [
+        "h45",
+        "v110",
+        "h45"
+      ]
+    ],
+    [
+      "dht11:SDA",
+      "esp_node:10",
+      "cyan",
+      [
+        "h60",
+        "v140",
+        "h30"
+      ]
+    ],
+    [
+      "ldr:AO",
+      "esp_node:0",
+      "purple",
+      [
+        "h40",
+        "v-40",
+        "h50"
+      ]
+    ],
+    [
+      "ldr:GND",
+      "esp_node:GND.2",
+      "black",
+      [
+        "h30",
+        "v-10",
+        "h60"
+      ]
+    ],
+    [
+      "ldr:VCC",
+      "esp_node:3V3",
+      "red",
+      [
+        "h-20",
+        "v-170",
+        "h150",
+        "v-20"
+      ]
+    ],
+    [
+      "btn_emergency:2.l",
+      "esp_node:9",
+      "orange",
+      [
+        "h35",
+        "v-160",
+        "h-25"
+      ]
+    ],
+    [
+      "btn_emergency:1.l",
+      "esp_node:GND.4",
+      "black",
+      [
+        "h20",
+        "v-60",
+        "h-15"
+      ]
+    ],
+    [
+      "buzzer:2",
+      "esp_gateway:10",
+      "magenta",
+      [
+        "v35",
+        "h-40",
+        "v120"
+      ]
+    ],
+    [
+      "buzzer:1",
+      "esp_gateway:GND.1",
+      "black",
+      [
+        "v25",
+        "h-55",
+        "v90"
+      ]
+    ],
+    [
+      "esp_gateway:6",
+      "led_alert:A",
+      "gold",
+      [
+        "h80",
+        "v-50"
+      ]
+    ],
+    [
+      "led_alert:C",
+      "r_led:1",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "r_led:2",
+      "esp_gateway:GND.4",
+      "black",
+      [
+        "h40",
+        "v55",
+        "h-130",
+        "v-20"
+      ]
+    ],
+    [
+      "esp_node:3",
+      "r_can1:1",
+      "orange",
+      [
+        "h-30",
+        "v-85",
+        "h245",
+        "v75"
+      ]
+    ],
+    [
+      "r_can1:1",
+      "r_can2:1",
+      "orange",
+      [
+        "h0"
+      ]
+    ],
+    [
+      "r_can2:1",
+      "esp_gateway:1",
+      "orange",
+      [
+        "h60",
+        "v45",
+        "h40"
+      ]
+    ],
+    [
+      "esp_node:1",
+      "r_can1:2",
+      "green",
+      [
+        "h-45",
+        "v-145",
+        "h260",
+        "v130"
+      ]
+    ],
+    [
+      "r_can1:2",
+      "r_can2:2",
+      "green",
+      [
+        "h0"
+      ]
+    ],
+    [
+      "r_can2:2",
+      "esp_gateway:3",
+      "green",
+      [
+        "h40",
+        "v-25",
+        "h60"
+      ]
+    ],
+    [
+      "esp_node:GND.2",
+      "esp_gateway:GND.2",
+      "black",
+      [
+        "v75",
+        "h440",
+        "v-75"
+      ]
+    ]
+  ],
+  "serialMonitor": {
+    "display": "always",
+    "newline": "lf"
+  }
+}

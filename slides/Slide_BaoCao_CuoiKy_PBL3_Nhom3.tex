@@ -1,0 +1,1807 @@
+% !TeX program = xelatex
+% !TeX encoding = utf-8
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+% ==============================================================================
+% Cấu hình Font và Ngôn ngữ (Segoe UI & Consolas)
+% ==============================================================================
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+\setsansfont{Segoe UI}[
+  BoldFont = {Segoe UI Bold},
+  ItalicFont = {Segoe UI Italic},
+  BoldItalicFont = {Segoe UI Bold Italic}
+]
+\setmonofont[Scale=0.90]{Consolas}[
+  BoldFont = {Consolas Bold},
+  ItalicFont = {Consolas Italic},
+  BoldItalicFont = {Consolas Bold Italic}
+]
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{colortbl}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{fancyvrb}
+\usepackage[many]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, patterns, shapes.geometric}
+
+\graphicspath{{figures/}{./}}
+
+% ==============================================================================
+% Bảng màu & Giao diện chuẩn Khoa Điện tử (ĐHBK - ĐHĐN) theo template bài giảng
+% ==============================================================================
+\definecolor{FacultyNavy}{RGB}{0, 0, 76}        % Xanh Navy chuẩn slide Khoa (#00004C)
+\definecolor{FacultyYellow}{RGB}{255, 191, 0}    % Vàng chuẩn slide Khoa (#FFBF00)
+\definecolor{DarkMain}{RGB}{20, 20, 20}         % Màu viền khối chính & tiêu đề mục
+\definecolor{NavyDark}{RGB}{0, 0, 76}           % Đồng bộ Navy chuẩn
+\definecolor{TealAccent}{RGB}{255, 191, 0}      % Điểm nhấn vàng chuẩn
+\definecolor{BoxMain}{RGB}{225, 228, 233}       % Màu khối sơ đồ TikZ
+\definecolor{BoxSub}{RGB}{246, 247, 249}        % Màu khối sơ đồ phụ
+\definecolor{CodeBg}{RGB}{247, 248, 250}        % Màu nền khối mã nguồn
+\definecolor{TextDark}{RGB}{20, 20, 20}         % Màu chữ nội dung
+\definecolor{TextMuted}{RGB}{100, 102, 108}     % Màu chú thích / thứ cấp
+\definecolor{GreenMain}{RGB}{16, 130, 60}       % Xanh lá điểm nhấn thành công
+\definecolor{DarkRed}{RGB}{180, 20, 20}         % Đỏ cảnh báo / vi phạm deadline
+
+% ==============================================================================
+% Cấu hình giao diện Beamer
+% ==============================================================================
+\useinnertheme{default}
+\useoutertheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.85cm, text margin right=0.85cm}
+
+% Không sử dụng footline ở đáy (số trang được tích hợp trực tiếp trên Header Widget)
+\setbeamertemplate{footline}{}
+\newcommand{\setsectionfooter}[1]{} % Tương thích ngược
+
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=TextDark}
+\setbeamercolor{itemize item}{fg=DarkMain}
+\setbeamercolor{itemize subitem}{fg=TextMuted}
+
+% Định dạng dấu đầu dòng hình vuông đen chuẩn slide Khoa
+\setbeamertemplate{itemize item}{\raisebox{0.14ex}{\color{DarkMain}\rule{1.0ex}{1.0ex}}}
+\setbeamertemplate{itemize subitem}{\raisebox{0.18ex}{\color{TextMuted}\rule{0.8ex}{0.8ex}}}
+\setbeamertemplate{enumerate item}{\textbf{\color{DarkMain}\insertenumlabel.}}
+
+% ==============================================================================
+% Header Widget chuẩn Khoa Điện tử (ĐHBK ĐHĐN)
+% ==============================================================================
+\setbeamertemplate{frametitle}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    % 1. Logo Khoa & Tên Khoa (Sát lề trái 0.30cm, dòng chữ liền khối không cách khoảng)
+    \node[anchor=west, inner sep=0pt] at ([shift={(0.30cm, -0.53cm)}]current page.north west) {
+      \includegraphics[height=0.68cm, keepaspectratio]{figures/logo_khoa.jpg}
+    };
+    \node[anchor=west, inner sep=0pt] at ([shift={(1.08cm, -0.53cm)}]current page.north west) {
+      \begin{minipage}{2.35cm}
+        \fontsize{5.2pt}{6.2pt}\selectfont\bfseries\color{FacultyNavy}
+        KHOA ĐIỆN TỬ VÀ\\[1.0pt]
+        TRÍ TUỆ NHÂN TẠO
+      \end{minipage}
+    };
+
+    % 2. Dải xiên màu vàng (góc nghiêng tiến về trước chuẩn slide Khoa)
+    \fill[FacultyYellow] 
+      ([shift={(3.75cm, 0)}]current page.north west) -- 
+      ([shift={(4.35cm, 0)}]current page.north west) -- 
+      ([shift={(3.90cm, -1.06cm)}]current page.north west) -- 
+      ([shift={(3.30cm, -1.06cm)}]current page.north west) -- cycle;
+      
+    % 3. Khối chữ nhật vát xanh Navy
+    \fill[FacultyNavy] 
+      ([shift={(4.35cm, 0)}]current page.north west) -- 
+      (current page.north east) -- 
+      ([shift={(0, -1.06cm)}]current page.north east) -- 
+      ([shift={(3.90cm, -1.06cm)}]current page.north west) -- cycle;
+      
+    % 4. Tiêu đề slide (vừa vặn, không đè lên dải vàng và không đè lên số trang)
+    \node[anchor=west, text=white, font=\fontsize{11.5pt}{13.5pt}\selectfont\bfseries, text width=10.2cm, align=left] 
+      at ([shift={(4.60cm, -0.53cm)}]current page.north west) {
+      \insertframetitle
+    };
+    
+    % 5. Số trang màu vàng 2 chữ số nổi bật
+    \node[anchor=east, text=FacultyYellow, font=\fontsize{14pt}{16pt}\selectfont\bfseries] 
+      at ([shift={(-0.45cm, -0.53cm)}]current page.north east) {
+      \ifnum\insertframenumber<10 0\fi\insertframenumber
+    };
+  \end{tikzpicture}%
+  \vspace{0.40cm}%
+}
+
+% ==============================================================================
+% Định dạng các khối Card và Sơ đồ TikZ
+% ==============================================================================
+\newcommand{\code}[1]{\leavevmode{\ttfamily\color{DarkMain}#1}}
+
+\tikzset{
+  >=Stealth,
+  diagbox/.style={
+    rectangle,
+    rounded corners=2.2pt,
+    draw=DarkMain,
+    line width=0.9pt,
+    fill=BoxMain,
+    minimum height=0.80cm,
+    align=center,
+    font=\small\bfseries,
+    text=TextDark
+  },
+  subbox/.style={
+    rectangle,
+    rounded corners=2.2pt,
+    draw=DarkMain,
+    line width=0.9pt,
+    fill=BoxSub,
+    minimum height=0.80cm,
+    align=center,
+    font=\small,
+    text=TextDark
+  },
+  flowarrow/.style={
+    -{Stealth[length=2.3mm, width=1.7mm]},
+    draw=DarkMain,
+    line width=0.95pt
+  }
+}
+
+% ==============================================================================
+% BẮT ĐẦU TÀI LIỆU
+% ==============================================================================
+\begin{document}
+
+% ------------------------------------------------------------------------------
+% SLIDE 1: TIÊU ĐỀ THEO CHUẨN NHẬN DIỆN THƯƠNG HIỆU KHOA
+% ------------------------------------------------------------------------------
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    % 1. Nền trắng toàn trang (cho 2 góc tam giác)
+    \fill[white] (current page.south west) rectangle (current page.north east);
+
+    % 2. Khối Dark Navy chính
+    \fill[FacultyNavy] 
+      (current page.north west) --
+      ([shift={(10.4cm, 0)}]current page.north west) --
+      ([shift={(0, -5.6cm)}]current page.north east) --
+      (current page.south east) --
+      ([shift={(2.1cm, 0)}]current page.south west) --
+      ([shift={(0, 2.1cm)}]current page.south west) --
+      cycle;
+
+    % 3. Dải vàng góc trên-phải (Top-right yellow stripe)
+    \fill[FacultyYellow]
+      ([shift={(10.5cm, 0)}]current page.north west) --
+      ([shift={(11.0cm, 0)}]current page.north west) --
+      ([shift={(0, -5.0cm)}]current page.north east) --
+      ([shift={(0, -5.5cm)}]current page.north east) --
+      cycle;
+
+    % 4. Dải vàng góc dưới-trái (Bottom-left yellow stripe)
+    \fill[FacultyYellow]
+      ([shift={(0, 1.5cm)}]current page.south west) --
+      ([shift={(0, 2.0cm)}]current page.south west) --
+      ([shift={(2.0cm, 0)}]current page.south west) --
+      ([shift={(1.5cm, 0)}]current page.south west) --
+      cycle;
+
+    % 5. Circular badge ở góc trên phải
+    \node[anchor=center] at ([shift={(13.25cm, -2.50cm)}]current page.north west) {
+      \includegraphics[width=2.50cm, height=2.50cm, keepaspectratio]{figures/badge_circle_alpha.png}
+    };
+
+    % 6. Tên Khoa ở góc trên trái (Đúng chuẩn nhận diện khoa mới theo yêu cầu)
+    \node[anchor=north west, text=white, font=\fontsize{11.5pt}{15pt}\selectfont\bfseries] 
+      at ([shift={(1.0cm, -1.05cm)}]current page.north west) {
+      KHOA ĐIỆN TỬ VÀ TRÍ TUỆ NHÂN TẠO
+    };
+
+    % 7. Badge học phần ở giữa khoảng trống (cân đối không gian)
+    \node[anchor=north west, text=white!95, font=\fontsize{10.2pt}{13.5pt}\selectfont\bfseries] 
+      at ([shift={(1.0cm, -2.00cm)}]current page.north west) {
+      HỌC PHẦN: PBL3 --- MẠNG MÁY TÍNH
+    };
+
+    % 8. Đường line phân cách mỏng màu vàng nhạt
+    \draw[FacultyYellow!60, line width=1.0pt] 
+      ([shift={(1.0cm, -2.58cm)}]current page.north west) -- ([shift={(10.5cm, -2.58cm)}]current page.north west);
+
+    % 9. Tên đề tài chính (chữ vàng to nổi bật, tránh chạm logo tròn)
+    \node[anchor=north west, text=FacultyYellow, font=\fontsize{11.2pt}{14.8pt}\selectfont\bfseries, text width=10.3cm, align=left] 
+      at ([shift={(1.0cm, -2.84cm)}]current page.north west) {
+      THIẾT KẾ GIẢI THUẬT LẬP LỊCH THÍCH ỨNG AAPQ VÀ GOM KHUNG MICRO-BATCHING CHO GATEWAY CAN--IoT NHẰM HẠN CHẾ BỎ ĐÓI GÓI TIN MỨC ƯU TIÊN THẤP VÀ TRUNG BÌNH
+    };
+
+    % 10. Thông tin Giảng viên & Sinh viên
+    \node[anchor=north west, text=white, font=\fontsize{8.6pt}{12.5pt}\selectfont] 
+      at ([shift={(3.8cm, -5.35cm)}]current page.north west) {
+      \renewcommand{\arraystretch}{1.16}
+      \begin{tabular}{@{}ll@{}}
+        \textbf{Giảng viên hướng dẫn:} & TS. Đào Duy Tuấn \\[2.2pt]
+        \textbf{Sinh viên thực hiện:}   & Lê Anh Khoa \quad (MSSV: 106230016) \\
+                                        & Ngô Quang Thế \quad (MSSV: 106230028) \\
+                                        & Huỳnh Ngọc Tịnh Phong \quad (MSSV: 106230022) \\[2.2pt]
+        \textbf{Lớp sinh hoạt:}        & 23KTMT1 \quad\textbar\quad Nhóm 3
+      \end{tabular}
+    };
+
+    % 11. Địa điểm & Năm
+    \node[anchor=south, text=white!60, font=\fontsize{7.8pt}{10pt}\selectfont] 
+      at ([shift={(1.0cm, 0.32cm)}]current page.south) {
+      ĐÀ NẴNG, 2026
+    };
+  \end{tikzpicture}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 2: PHÂN CÔNG NHIỆM VỤ & TRÁCH NHIỆM THÀNH VIÊN
+% ------------------------------------------------------------------------------
+\begin{frame}
+  \frametitle{Phân công Nhiệm vụ Thành viên}
+  \vspace{0.15cm}
+
+  \renewcommand{\arraystretch}{1.48}
+  \fontsize{8.4pt}{11.2pt}\selectfont
+  \centering
+  \begin{tabularx}{\textwidth}{@{} p{3.8cm} p{3.4cm} X @{}}
+    \toprule[1.0pt]
+    \textbf{Thành viên} & \textbf{Mảng phụ trách} & \textbf{Công việc kỹ thuật đảm nhiệm} \\
+    \midrule[0.6pt]
+    \textbf{Ngô Quang Thế}\newline{\fontsize{7.4pt}{9.0pt}\selectfont\color{TextMuted}(34\% --- \textit{Nhóm trưởng})} &
+    Giải thuật AAPQ\newline\& Firmware Gateway &
+    Xây dựng giải thuật AAPQ, chứng minh toán học chặn trên trễ Low; lập trình firmware Gateway ESP32-C3 (3 hàng đợi QoS, Deadline Guard $\tau = 7.5\text{ ms}$, gom cụm UDP). \\
+    \midrule[0.3pt]
+
+    \textbf{Lê Anh Khoa}\newline{\fontsize{7.4pt}{9.0pt}\selectfont\color{TextMuted}(33\%)} &
+    Mô phỏng Python\newline\& Web Dashboard &
+    Xây dựng bộ mô phỏng đối sánh 3 giải thuật (FIFO, SPQ, AAPQ); lập trình UDP Server và Web Dashboard hiển thị trực quan thiết bị IoT nhà máy thời gian thực. \\
+    \midrule[0.3pt]
+
+    \textbf{Huỳnh Ngọc Tịnh Phong}\newline{\fontsize{7.4pt}{9.0pt}\selectfont\color{TextMuted}(33\%)} &
+    Phần cứng nhúng\newline\& Kiểm thử giao tiếp &
+    Thiết kế mạng CAN 2 node phân tán (Node Cảm biến \& An toàn, Node Gateway); tích hợp cảm biến DHT11, LDR, nút Boot (GPIO9); kiểm thử đo trễ Wi-Fi RTT/2. \\
+    \bottomrule[1.0pt]
+  \end{tabularx}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 3: TỔNG QUAN NỘI DUNG TRÌNH BÀY (AGENDA)
+% ------------------------------------------------------------------------------
+\begin{frame}
+  \frametitle{Tổng quan nội dung trình bày (Agenda)}
+  \vspace{0.45cm}
+  \centering
+  \renewcommand{\arraystretch}{2.1}
+  {\fontsize{13.5pt}{19pt}\selectfont
+  \begin{tabular}{@{} r @{\hspace{0.55cm}} l @{}}
+    {\Large\bfseries\color{FacultyNavy}1.} & \textbf{\color{DarkMain}Đặt vấn đề \& Mục tiêu Nghiên cứu} \\[0.10cm]
+    {\Large\bfseries\color{FacultyNavy}2.} & \textbf{\color{DarkMain}Kiến trúc Hệ thống \& Giải thuật Đề xuất} \\[0.10cm]
+    {\Large\bfseries\color{FacultyNavy}3.} & \textbf{\color{DarkMain}Mô phỏng \& Triển khai Thực nghiệm} \\[0.10cm]
+    {\Large\bfseries\color{FacultyNavy}4.} & \textbf{\color{DarkMain}Kết luận \& Hướng Phát triển}
+  \end{tabular}
+  }
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 4: TRANG BÌA PHẦN I (Section Divider chuẩn Khoa Điện tử)
+% ------------------------------------------------------------------------------
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    % 1. Góc trên bên phải: Dải vàng & Tam giác Navy
+    \fill[FacultyYellow] 
+      ([shift={(12.40cm, 0)}]current page.north west) -- 
+      ([shift={(12.90cm, 0)}]current page.north west) -- 
+      ([shift={(16.00cm, -3.10cm)}]current page.north west) -- 
+      ([shift={(16.00cm, -3.60cm)}]current page.north west) -- cycle;
+    \fill[FacultyNavy] 
+      ([shift={(13.00cm, 0)}]current page.north west) -- 
+      (current page.north east) -- 
+      ([shift={(16.00cm, -3.00cm)}]current page.north west) -- cycle;
+
+    % 2. Góc dưới bên trái: Dải vàng & Tam giác Navy
+    \fill[FacultyYellow] 
+      ([shift={(0, -5.90cm)}]current page.north west) -- 
+      ([shift={(0, -5.40cm)}]current page.north west) -- 
+      ([shift={(3.60cm, -9.00cm)}]current page.north west) -- 
+      ([shift={(3.10cm, -9.00cm)}]current page.north west) -- cycle;
+    \fill[FacultyNavy] 
+      ([shift={(0, -6.00cm)}]current page.north west) -- 
+      (current page.south west) -- 
+      ([shift={(3.00cm, -9.00cm)}]current page.north west) -- cycle;
+
+    % 3. Tiêu đề phân đoạn ở giữa
+    \node[anchor=center] at (current page.center) {
+      \begin{minipage}{14.5cm}
+        \centering
+        {\fontsize{14pt}{18pt}\selectfont\bfseries\color{FacultyYellow} PHẦN I}\\[0.30cm]
+        {\fontsize{22pt}{28pt}\selectfont\bfseries\color{FacultyNavy} Đặt vấn đề \& Mục tiêu đề tài}\\[0.35cm]
+        {\color{FacultyYellow}\rule{4.5cm}{2.8pt}}
+      \end{minipage}
+    };
+  \end{tikzpicture}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 5: BÀI TOÁN ĐẶT RA TRONG THỰC TẾ
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần I \textbar\ Đặt vấn đề}
+\begin{frame}
+  \frametitle{Bài toán Đặt ra trong Thực tế}
+  \vspace{-0.18cm}
+
+  % 1. Bối cảnh triển khai
+  \noindent{\fontsize{8.8pt}{10.5pt}\selectfont\bfseries\color{DarkMain} 1. Bối cảnh triển khai}\par
+  \vspace{0.02cm}
+  \centering
+  \begin{tikzpicture}
+    \node[diagbox, text width=3.4cm, align=center, minimum height=0.42cm, inner sep=1.2pt] (b1) at (-3.7, 0)
+      {{\fontsize{8.0pt}{9.2pt}\selectfont\bfseries Bus CAN cục bộ}\\[0.5pt]{\fontsize{6.6pt}{7.6pt}\selectfont\color{TextMuted} (Chuẩn ISO 11898-2)}};
+    \node[subbox, text width=3.4cm, align=center, minimum height=0.42cm, inner sep=1.2pt] (b2) at (3.7, 0)
+      {{\fontsize{8.0pt}{9.2pt}\selectfont\bfseries Gateway CAN--Wi-Fi}\\[0.5pt]{\fontsize{6.6pt}{7.6pt}\selectfont\color{TextMuted} (Chuyển tiếp Socket UDP)}};
+
+    \draw[flowarrow] (b1.east) -- (b2.west)
+      node[midway, above=1.2pt, font=\fontsize{7.2pt}{8.5pt}\selectfont\bfseries\color{DarkMain}] {Nhu cầu giám sát từ xa}
+      node[midway, below=1.2pt, font=\fontsize{6.6pt}{7.6pt}\selectfont\itshape\color{TextMuted}] {Truyền dữ liệu thời gian thực};
+  \end{tikzpicture}\par
+
+  \vspace{0.04cm}
+  % 2. Điểm nghẽn kỹ thuật (2 cột đối xứng)
+  \raggedright
+  \noindent{\fontsize{8.5pt}{10.2pt}\selectfont\bfseries\color{DarkMain} 2. Điểm nghẽn kỹ thuật (Khi tải bùng phát -- Burst)}\par
+  \vspace{0.01cm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.488\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!4,
+        colframe=DarkMain,
+        boxrule=0.85pt,
+        arc=3pt,
+        top=2.0pt, bottom=2.0pt, left=6pt, right=6pt,
+        before skip=1.0pt, after skip=1.0pt
+      ]
+        {\fontsize{8.0pt}{9.5pt}\selectfont\bfseries\color{DarkMain} Tầng vật lý \& Bộ đệm}\\[1pt]
+        {\fontsize{7.2pt}{9.0pt}\selectfont
+        Giới hạn tốc độ chuyển tiếp của Gateway, SRAM vi điều khiển có hạn.\\[1pt]
+        \textbf{\color{DarkMain}$\longrightarrow$ Tràn bộ đệm hàng đợi, rớt gói (Buffer Overflow).}}
+      \end{tcolorbox}
+    \end{column}
+    \hfill
+    \begin{column}{0.488\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!4,
+        colframe=DarkMain,
+        top=2.0pt, bottom=2.0pt, left=6pt, right=6pt,
+        before skip=1.0pt, after skip=1.0pt
+      ]
+        {\fontsize{8.0pt}{9.5pt}\selectfont\bfseries\color{DarkMain} Tầng lập lịch}\\[1pt]
+        {\fontsize{7.2pt}{9.0pt}\selectfont
+        Ưu tiên tĩnh (SPQ) chiếm dụng khe phát; gọi $R_{25}$ là tỷ lệ gói đúng hạn ($\le 25\text{ ms}$) trong đợt burst.\\[1pt]
+        \textbf{\color{DarkMain}$\longrightarrow$ Bỏ đói gói chu kỳ ($R_{25,\text{Low}} = 0\%$ trong burst).}}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.02cm}
+  % 3. Bài toán đặt ra
+  \noindent{\fontsize{8.5pt}{10.2pt}\selectfont\bfseries\color{DarkMain} 3. Bài toán đặt ra}\par
+  \vspace{0.01cm}
+  \begin{tcolorbox}[
+    enhanced,
+    colback=DarkMain!4,
+    colframe=DarkMain,
+    boxrule=0.85pt,
+    arc=3pt,
+    left=7pt, right=7pt, top=1.8pt, bottom=1.8pt,
+    before skip=1.0pt, after skip=1.0pt,
+    halign=left
+  ]
+    \fontsize{7.4pt}{9.3pt}\selectfont
+    \textbf{Mục tiêu kỹ thuật:} Thiết kế kiến trúc \textbf{Gateway CAN--Wi-Fi} tích hợp giải thuật \textbf{lập lịch động AAPQ} (chống bỏ đói gói tin) và cơ chế \textbf{gom khung cơ hội Micro-Batching} (nâng cao hiệu suất đường truyền) trên vi điều khiển \textbf{ESP32-C3}.
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE: MIỀN ỨNG DỤNG THỰC TIỄN CỦA HỆ THỐNG
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần I \textbar\ Miền ứng dụng thực tiễn}
+% ------------------------------------------------------------------------------
+% SLIDE 6: ỨNG DỤNG THỰC TIỄN TRONG NHÀ MÁY THÔNG MINH (SMART FACTORY / IIOT)
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần I \textbar\ Ứng dụng thực tiễn}
+\begin{frame}
+  \frametitle{Ứng dụng Thực tiễn: Mạng Giám sát IoT (ESP32)}
+  \vspace{-0.28cm}
+
+  % 1. SƠ ĐỒ BỐI CẢNH MỘT HÀNG + DÒNG BỐI CẢNH
+  \begin{center}
+    \begin{tikzpicture}[
+      node distance=0.45cm,
+      flownode/.style={
+        rectangle, rounded corners=3pt,
+        draw=FacultyNavy, fill=DarkMain!3,
+        line width=0.8pt,
+        minimum height=0.68cm, inner xsep=7pt, inner ysep=3pt,
+        font=\fontsize{7.6pt}{9pt}\selectfont\bfseries\color{FacultyNavy},
+        align=center
+      },
+      gw/.style={
+        flownode,
+        fill=FacultyNavy, text=white
+      },
+      arr/.style={->, >=Stealth, line width=1pt, color=FacultyNavy}
+    ]
+      \node[flownode] (cnc) {Node ESP32-C3};
+      \node[flownode, right=of cnc] (can) {Bus CAN};
+      \node[gw, right=of can] (gw) {Gateway ESP32};
+      \node[flownode, right=of gw] (wifi) {Wi-Fi / UDP};
+      \node[flownode, right=of wifi] (scada) {Web Dashboard};
+
+      \draw[arr] (cnc) -- (can);
+      \draw[arr] (can) -- (gw);
+      \draw[arr] (gw) -- (wifi);
+      \draw[arr] (wifi) -- (scada);
+    \end{tikzpicture}\\[3pt]
+    {\fontsize{7.6pt}{9.2pt}\selectfont\color{TextDark}
+    Node ESP32-C3 đọc cảm biến truyền qua Bus CAN vi sai, Gateway ESP32 chuyển tiếp lên Server \& Dashboard qua Wi-Fi.}
+  \end{center}
+
+  \vspace{-0.12cm}
+
+  % 2. BẢNG 3 LỚP QOS & VAI TRÒ AAPQ
+  \begin{columns}[T, onlytextwidth]
+    % CỘT TRÁI: BẢNG 3 LỚP QOS
+    \begin{column}{0.585\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!2,
+        colframe=FacultyNavy,
+        boxrule=0.85pt,
+        arc=3pt,
+        top=4pt, bottom=4pt, left=5pt, right=5pt,
+        before skip=0pt, after skip=0pt,
+        height=3.52cm
+      ]
+        {\fontsize{8.2pt}{9.8pt}\selectfont\bfseries\color{FacultyNavy} Phân luồng 3 lớp QoS trên hệ thống ESP32}\\[3pt]
+        \renewcommand{\arraystretch}{1.28}
+        {\fontsize{7.1pt}{8.5pt}\selectfont
+        \begin{tabular}{@{}l@{\hspace{6pt}}l@{\hspace{6pt}}p{3.05cm}@{\hspace{6pt}}l@{}}
+          \toprule
+          \textbf{Lớp} & \textbf{CAN ID} & \textbf{Bản tin cảm biến / sự kiện} & \textbf{Yêu cầu trễ} \\
+          \midrule
+          \tikz[baseline=-0.5ex]\fill[DarkRed] (0,0) circle (2.1pt); \textbf{High} & \code{0x020, 0x050} & Ngắt khẩn cấp (nút Boot), cảnh báo & $< 25\text{ ms}$ \\
+          \tikz[baseline=-0.5ex]\fill[FacultyYellow!90!orange] (0,0) circle (2.1pt); \textbf{Medium} & \code{0x240} & Nhiệt độ, độ ẩm (DHT11) & Định kỳ \\
+          \tikz[baseline=-0.5ex]\fill[GreenMain] (0,0) circle (2.1pt); \textbf{Low} & \code{0x510} & Cường độ ánh sáng (LDR), log phụ & Chấp nhận trễ \\
+          \bottomrule
+        \end{tabular}
+        }
+      \end{tcolorbox}
+    \end{column}
+    \hfill
+    % CỘT PHẢI: VAI TRÒ AAPQ
+    \begin{column}{0.395\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!2,
+        colframe=FacultyNavy,
+        boxrule=0.85pt,
+        arc=3pt,
+        top=4pt, bottom=4pt, left=6pt, right=6pt,
+        before skip=0pt, after skip=0pt,
+        height=3.52cm
+      ]
+        {\fontsize{8.2pt}{9.8pt}\selectfont\bfseries\color{FacultyNavy} Vai trò AAPQ}\\[5pt]
+        {\fontsize{7.2pt}{9.1pt}\selectfont\raggedright
+        1. \textbf{Ưu tiên tin khẩn:} Deadline Guard ($\tau = 7.5\text{ ms}$) đẩy gói High đi ngay, giữ độ trễ dưới $25\text{ ms}$.\\[6pt]
+        2. \textbf{Chống bỏ đói:} Cơ chế lão hóa ($\alpha_{\text{Low}} > \alpha_{\text{Med}}$) giúp gói Low luôn được truyền đi, Dashboard không mất dữ liệu giám sát.
+        }
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.12cm}
+
+  % 3. DÒNG KẾT
+  \begin{tcolorbox}[
+    enhanced,
+    colback=FacultyNavy!4,
+    colframe=FacultyNavy,
+    boxrule=0.8pt,
+    arc=3pt,
+    top=3.5pt, bottom=3.5pt, left=7pt, right=7pt,
+    before skip=0pt, after skip=0pt
+  ]
+    \centering
+    {\fontsize{7.4pt}{9.0pt}\selectfont\color{FacultyNavy}
+    \textbf{Vấn đề cần giải quyết:} Khi tải bùng phát, hàng đợi Gateway ESP32 nghẽn $\rightarrow$ tin khẩn bị trễ, tin định kỳ bị bỏ đói.}
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 4: TỔNG QUAN NGHIÊN CỨU & HẠN CHẾ KỸ THUẬT
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần I \textbar\ Tổng quan nghiên cứu}
+\begin{frame}
+  \frametitle{Tổng quan Nghiên cứu \& Hạn chế Kỹ thuật}
+  \vspace{-0.22cm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.488\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!4,
+        colframe=DarkMain,
+        boxrule=0.85pt,
+        arc=3pt,
+        top=3.0pt, bottom=3.0pt, left=7pt, right=7pt,
+        before skip=1.0pt, after skip=1.0pt
+      ]
+        {\fontsize{8.3pt}{10.2pt}\selectfont\bfseries\color{DarkMain} Nghiên cứu liên quan (Related Work)}\\[2.5pt]
+        {\fontsize{7.2pt}{9.1pt}\selectfont
+        $\bullet$ \textbf{Spencer et al. (2021)}: Node CAN I/O trên vi điều khiển PIC18F.\\[1pt]
+        \quad$\longrightarrow$ \textit{Mạng nội bộ cục bộ, chưa tích hợp giao diện IP.}\\[2.5pt]
+        $\bullet$ \textbf{Chung \& Lee (2026)}: Gateway CAN--Wi-Fi dùng lập lịch SPQ.\\[1pt]
+        \quad$\longrightarrow$ \textit{Mô phỏng iPad/Mac, chưa xử lý bỏ đói gói Low.}
+        }
+      \end{tcolorbox}
+    \end{column}
+    \hfill
+    \begin{column}{0.488\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!4,
+        colframe=DarkMain,
+        boxrule=0.85pt,
+        arc=3pt,
+        top=3.0pt, bottom=3.0pt, left=7pt, right=7pt,
+        before skip=1.0pt, after skip=1.0pt
+      ]
+        {\fontsize{8.3pt}{10.2pt}\selectfont\bfseries\color{DarkMain} Hạn chế tồn đọng \& Điểm nghẽn}\\[2.5pt]
+        {\fontsize{7.2pt}{9.1pt}\selectfont
+        $\bullet$ \textbf{Bỏ đói gói tin (Starvation)}: Lập lịch SPQ khiến tỷ lệ $R_{25}$ của gói Low rớt về \textbf{0\%} khi tải bùng phát.\\[2pt]
+        $\bullet$ \textbf{Hiệu suất đóng gói thấp}: Gửi 1 khung CAN kèm 28\,B header IP/UDP khiến tỷ lệ payload chỉ đạt \textbf{17.8\%}.\\[2pt]
+        $\bullet$ \textbf{Thiếu kiểm thực tế}: Chưa đo kiểm trên phần cứng thực tế.
+        }
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.06cm}
+  \begin{tcolorbox}[
+    enhanced,
+    colback=DarkMain!4,
+    colframe=DarkMain,
+    boxrule=0.85pt,
+    arc=3pt,
+    left=7pt, right=7pt, top=2.2pt, bottom=2.2pt,
+    before skip=1.0pt, after skip=1.0pt,
+    halign=left
+  ]
+    \fontsize{7.4pt}{9.3pt}\selectfont
+    \textbf{Hướng tiếp cận của đề tài:} Kết hợp giải thuật \textbf{lập lịch thích ứng AAPQ} (Adaptive Aging Priority Queue) có chốt chặn Deadline Guard và kỹ thuật \textbf{gom khung cơ hội Micro-Batching} trên vi điều khiển \textbf{ESP32-C3 thực tế}.
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 5: MỤC TIÊU ĐỀ TÀI & KẾT QUẢ ĐẠT ĐƯỢC
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần I \textbar\ Mục tiêu đề tài}
+\begin{frame}
+  \frametitle{Mục tiêu Đề tài \& Kết quả Đạt được}
+  \vspace{-0.25cm}
+  \begin{columns}[T, onlytextwidth]
+    % CỘT 1: MỤC TIÊU 1
+    \begin{column}{0.318\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!3,
+        colframe=DarkMain,
+        boxrule=0.85pt,
+        arc=3pt,
+        top=4pt, bottom=4pt, left=5.5pt, right=5.5pt,
+        before skip=0pt, after skip=0pt,
+        height=5.95cm
+      ]
+        {\fontsize{8.5pt}{10.2pt}\selectfont\bfseries\color{DarkMain} Mục tiêu 1}\\[1.5pt]
+        {\fontsize{7.4pt}{9.0pt}\selectfont\bfseries\color{NavyDark} Khảo sát Lý thuyết \& Mạng}\\[2.5pt]
+        {\color{DarkMain!30}\rule{\linewidth}{0.6pt}}\\[3pt]
+        {\fontsize{6.8pt}{8.5pt}\selectfont\raggedright
+        \raisebox{0.14ex}{\color{DarkMain}\rule{0.9ex}{0.9ex}}\hskip 3.5pt Nghiên cứu chuẩn vật lý \textbf{CAN ISO 11898-2} và mô hình 5 tầng \textbf{TCP/IP}.\\[2.5pt]
+        \raisebox{0.14ex}{\color{DarkMain}\rule{0.9ex}{0.9ex}}\hskip 3.5pt Đánh giá mô hình từ \textbf{Spencer et al. (2021)} và \textbf{Chung \& Lee (2026)}.\\[3.5pt]
+        \textbf{\color{DarkMain}Kết quả đạt được:}\\[1.5pt]
+        $\longrightarrow$ Xác định rõ 2 điểm nghẽn: bỏ đói gói tin (\textit{Starvation}) và suy giảm hiệu suất băng thông Wi-Fi.
+        }
+      \end{tcolorbox}
+    \end{column}
+    \hfill
+    % CỘT 2: MỤC TIÊU 2
+    \begin{column}{0.318\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!3,
+        colframe=DarkMain,
+        boxrule=0.85pt,
+        arc=3pt,
+        top=4pt, bottom=4pt, left=5.5pt, right=5.5pt,
+        before skip=0pt, after skip=0pt,
+        height=5.95cm
+      ]
+        {\fontsize{8.5pt}{10.2pt}\selectfont\bfseries\color{DarkMain} Mục tiêu 2}\\[1.5pt]
+        {\fontsize{7.4pt}{9.0pt}\selectfont\bfseries\color{NavyDark} Thuật toán \& Gom khung}\\[2.5pt]
+        {\color{DarkMain!30}\rule{\linewidth}{0.6pt}}\\[3pt]
+        {\fontsize{6.8pt}{8.5pt}\selectfont\raggedright
+        \raisebox{0.14ex}{\color{DarkMain}\rule{0.9ex}{0.9ex}}\hskip 3.5pt Quy hoạch 11-bit CAN ID theo 3 mức ưu tiên QoS (\textit{High, Med, Low}).\\[2.5pt]
+        \raisebox{0.14ex}{\color{DarkMain}\rule{0.9ex}{0.9ex}}\hskip 3.5pt Thiết kế lập lịch động \textbf{AAPQ} (\textit{Deadline Guard}) kết hợp gom khung \textbf{Micro-Batching}.\\[3.5pt]
+        \textbf{\color{DarkMain}Kết quả đạt được:}\\[1.5pt]
+        $\longrightarrow$ Hoàn thiện giải thuật đề xuất \textbf{AAPQ} và bộ mô phỏng đối sánh \textbf{FIFO, SPQ, AAPQ (kết hợp gom khung)}.
+        }
+      \end{tcolorbox}
+    \end{column}
+    \hfill
+    % CỘT 3: MỤC TIÊU 3
+    \begin{column}{0.318\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!3,
+        colframe=DarkMain,
+        boxrule=0.85pt,
+        arc=3pt,
+        top=4pt, bottom=4pt, left=5.5pt, right=5.5pt,
+        before skip=0pt, after skip=0pt,
+        height=5.95cm
+      ]
+        {\fontsize{8.5pt}{10.2pt}\selectfont\bfseries\color{DarkMain} Mục tiêu 3}\\[1.5pt]
+        {\fontsize{7.4pt}{9.0pt}\selectfont\bfseries\color{NavyDark} Phần cứng \& Giám sát}\\[2.5pt]
+        {\color{DarkMain!30}\rule{\linewidth}{0.6pt}}\\[3pt]
+        {\fontsize{6.8pt}{8.5pt}\selectfont\raggedright
+        \raisebox{0.14ex}{\color{DarkMain}\rule{0.9ex}{0.9ex}}\hskip 3.5pt Lập trình \textbf{Gateway CAN--Wi-Fi} trên vi điều khiển \textbf{ESP32-C3}.\\[2.5pt]
+        \raisebox{0.14ex}{\color{DarkMain}\rule{0.9ex}{0.9ex}}\hskip 3.5pt Xây dựng \textbf{Server UDP} (cổng \code{19555}) tích hợp kiểm tra \textbf{CRC-16} và \textbf{Web Dashboard}.\\[3.5pt]
+        \textbf{\color{DarkMain}Kết quả đạt được:}\\[1.5pt]
+        $\longrightarrow$ Triển khai mạng 2 node phân tán (Cảm biến/An toàn, Gateway), truyền nhận ổn định lên Dashboard.
+        }
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 7: KIẾN TRÚC HỆ THỐNG 3 TẦNG
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần II \textbar\ Kiến trúc hệ thống}
+% ------------------------------------------------------------------------------
+% TRANG BÌA PHẦN II (Section Divider chuẩn Khoa Điện tử)
+% ------------------------------------------------------------------------------
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    % 1. Góc trên bên phải: Dải vàng & Tam giác Navy
+    \fill[FacultyYellow] 
+      ([shift={(12.40cm, 0)}]current page.north west) -- 
+      ([shift={(12.90cm, 0)}]current page.north west) -- 
+      ([shift={(16.00cm, -3.10cm)}]current page.north west) -- 
+      ([shift={(16.00cm, -3.60cm)}]current page.north west) -- cycle;
+    \fill[FacultyNavy] 
+      ([shift={(13.00cm, 0)}]current page.north west) -- 
+      (current page.north east) -- 
+      ([shift={(16.00cm, -3.00cm)}]current page.north west) -- cycle;
+
+    % 2. Góc dưới bên trái: Dải vàng & Tam giác Navy
+    \fill[FacultyYellow] 
+      ([shift={(0, -5.90cm)}]current page.north west) -- 
+      ([shift={(0, -5.40cm)}]current page.north west) -- 
+      ([shift={(3.60cm, -9.00cm)}]current page.north west) -- 
+      ([shift={(3.10cm, -9.00cm)}]current page.north west) -- cycle;
+    \fill[FacultyNavy] 
+      ([shift={(0, -6.00cm)}]current page.north west) -- 
+      (current page.south west) -- 
+      ([shift={(3.00cm, -9.00cm)}]current page.north west) -- cycle;
+
+    % 3. Tiêu đề phân đoạn ở giữa
+    \node[anchor=center] at (current page.center) {
+      \begin{minipage}{14.5cm}
+        \centering
+        {\fontsize{14pt}{18pt}\selectfont\bfseries\color{FacultyYellow} PHẦN II}\\[0.30cm]
+        {\fontsize{22pt}{28pt}\selectfont\bfseries\color{FacultyNavy} Giải pháp Kiến trúc \& Thuật toán}\\[0.35cm]
+        {\color{FacultyYellow}\rule{4.5cm}{2.8pt}}
+      \end{minipage}
+    };
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Kiến trúc Hệ thống 3 Tầng}
+  \vspace{-0.15cm}
+  \centering
+  \begin{tikzpicture}
+    \node[subbox, text width=2.70cm, align=center, minimum height=0.75cm, inner sep=2pt] (c1) at (-5.20, 0)
+      {{\fontsize{8.5pt}{10pt}\selectfont\bfseries Tầng Thiết bị}\\[1pt]{\fontsize{7pt}{8.5pt}\selectfont Cảm biến \& CAN Bus}};
+    \node[diagbox, text width=3.10cm, align=center, minimum height=0.75cm, inner sep=2pt] (c2) at (0, 0)
+      {{\fontsize{8.5pt}{10pt}\selectfont\bfseries Tầng Gateway}\\[1pt]{\fontsize{7pt}{8.5pt}\selectfont ESP32-C3 TWAI + AAPQ}};
+    \node[subbox, text width=2.70cm, align=center, minimum height=0.75cm, inner sep=2pt] (c3) at (5.20, 0)
+      {{\fontsize{8.5pt}{10pt}\selectfont\bfseries Tầng Giám sát}\\[1pt]{\fontsize{7pt}{8.5pt}\selectfont Server \& Dashboard}};
+
+    \draw[flowarrow] (c1.east) -- (c2.west) node[midway, above=3pt, font=\fontsize{7.2pt}{8.5pt}\selectfont\bfseries\color{DarkMain}] {CAN 500 kbps};
+    \draw[flowarrow] (c2.east) -- (c3.west) node[midway, above=3pt, font=\fontsize{7.2pt}{8.5pt}\selectfont\bfseries\color{DarkMain}] {UDP / Wi-Fi};
+  \end{tikzpicture}
+
+  \vspace{0.30cm}
+  \fontsize{8.0pt}{10.8pt}\selectfont
+  \begin{itemize}
+    \setlength{\itemsep}{0.28cm}
+    \item \textbf{1. Tầng Thiết bị (Node):} Đọc tín hiệu cảm biến (DHT11, LDR, nút khẩn cấp), đóng khung chuẩn \textbf{CAN 2.0A} (11-bit ID) và truyền bus vi sai \textbf{500 kbps} qua IC thu phát \textbf{SN65HVD230}.
+    \item \textbf{2. Tầng Gateway (ESP32-C3):} Nhận khung qua bộ điều khiển \textbf{TWAI}, phân luồng 3 hàng đợi QoS, tính trọng số động \textbf{AAPQ} kết hợp gom khung \textbf{Micro-Batching} rồi chuyển tiếp qua \textbf{UDP/Wi-Fi}.
+    \item \textbf{3. Tầng Giám sát (Server):} Mở \textbf{UDP Socket} nhận dữ liệu, kiểm tra lỗi \textbf{CRC-16}, phản hồi gói \textbf{ACK} và hiển thị biểu đồ độ trễ thời gian thực trên \textbf{Web Dashboard}.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 8: QUY HOẠCH BẢN TIN VÀ ĐÓNG GÓI DỮ LIỆU
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần II \textbar\ Quy hoạch bản tin}
+\begin{frame}
+  \frametitle{Quy hoạch Bản tin CAN và Đóng gói UDP}
+  \vspace{-0.15cm}
+  \begin{columns}[T, onlytextwidth]
+    % BẢNG BÊN TRÁI
+    \begin{column}{0.555\textwidth}
+      \vspace{0.05cm}
+      \renewcommand{\arraystretch}{1.28}
+      \setlength{\tabcolsep}{3.0pt}
+      \resizebox{\linewidth}{!}{%
+      \fontsize{7.4pt}{9.4pt}\selectfont
+      \begin{tabular}{@{} l c l c @{}}
+        \toprule[0.9pt]
+        \textbf{Phân vùng} & \textbf{Dải ID} & \textbf{Tín hiệu thực tế} & \textbf{Điểm cơ sở ($P_{\text{base}}$)} \\
+        \midrule[0.5pt]
+        \textbf{High} & \code{0x010--0x0FF} & Báo cháy \& Khẩn cấp (\code{0x020}) & $120$ \\
+        \textbf{Medium} & \code{0x100--0x3FF} & Nhiệt ẩm DHT11 (\code{0x240}) & $50$ \\
+        \textbf{Low} & \code{0x400--0x5FF} & Ánh sáng LDR (\code{0x510}) & $15$ \\
+        \textbf{Control} & \code{0x700--0x7FF} & Còi buzzer, LED & Điều khiển cục bộ \\
+        \bottomrule[0.9pt]
+      \end{tabular}%
+      }
+    \end{column}
+    \hfill
+    % 3 GẠCH ĐẦU DÒNG BÊN PHẢI
+    \begin{column}{0.415\textwidth}
+      \fontsize{7.3pt}{9.6pt}\selectfont
+      \begin{itemize}
+        \setlength{\itemsep}{0.14cm}
+        \item \textbf{Phân xử bus CAN:} Dùng 11-bit ID chuẩn CAN 2.0A (ISO 11898-1); phân xử không phá hủy (CSMA/CR), ưu tiên bit trội ($0$).
+        \item \textbf{Đóng gói CAN-to-UDP:} Ghép các trường \code{CAN ID}, \code{DLC} (0--8\,B), \code{Payload} kèm nhãn thời gian (\textit{Timestamp}) tại Gateway.
+        \item \textbf{Kiểm tra lỗi đầu cuối:} Đính kèm mã \textbf{CRC-16} ở cuối mỗi gói UDP để phát hiện sai lệch dữ liệu tại Server.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.25cm}
+  % KHUNG BIỂU DIỄN CẤU TRÚC GÓI TIN CAN-TO-UDP
+  \begin{tcolorbox}[
+    enhanced, colback=DarkMain!3, colframe=DarkMain, boxrule=0.85pt, arc=3pt,
+    left=6pt, right=6pt, top=3.5pt, bottom=3.5pt,
+    before skip=0pt, after skip=0pt
+  ]
+    \centering
+    {\fontsize{7.4pt}{8.8pt}\selectfont\bfseries\color{NavyDark} Cấu trúc khung đóng gói CAN-to-UDP chuyển tiếp lên Server}\\[0.12cm]
+    \resizebox{0.98\linewidth}{!}{%
+    \begin{tikzpicture}[font=\fontsize{6.6pt}{8.0pt}\selectfont]
+      \node[draw=DarkMain, fill=BoxSub, minimum height=0.60cm, minimum width=2.3cm, align=center, inner sep=2pt] (h) at (0,0) {\textbf{Header IP/UDP}\\28 Bytes};
+      \node[draw=DarkMain, fill=FacultyNavy!10, minimum height=0.60cm, minimum width=1.8cm, align=center, inner sep=2pt, right=-0.4pt of h] (id) {\textbf{CAN ID}\\2 Bytes (11-bit)};
+      \node[draw=DarkMain, fill=FacultyNavy!10, minimum height=0.60cm, minimum width=1.2cm, align=center, inner sep=2pt, right=-0.4pt of id] (dlc) {\textbf{DLC}\\1 Byte};
+      \node[draw=DarkMain, fill=FacultyNavy!15, minimum height=0.60cm, minimum width=2.8cm, align=center, inner sep=2pt, right=-0.4pt of dlc] (data) {\textbf{CAN Data / Payload}\\0--8 Bytes};
+      \node[draw=DarkMain, fill=FacultyNavy!10, minimum height=0.60cm, minimum width=2.1cm, align=center, inner sep=2pt, right=-0.4pt of data] (ts) {\textbf{Timestamp}\\4 Bytes (uint32)};
+      \node[draw=DarkMain, fill=FacultyYellow!28, minimum height=0.60cm, minimum width=1.7cm, align=center, inner sep=2pt, right=-0.4pt of ts] (crc) {\textbf{CRC-16}\\2 Bytes};
+    \end{tikzpicture}%
+    }
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 12a: THUẬT TOÁN AAPQ - MÔ HÌNH ĐIỂM ƯU TIÊN ĐỘNG & CHỐNG BỎ ĐÓI
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần II \textbar\ Thuật toán AAPQ (Mô hình)}
+\begin{frame}
+  \frametitle{AAPQ: Mô hình Điểm Ưu tiên \& Chống Bỏ đói}
+  \vspace{-0.28cm}
+  \begin{columns}[T, onlytextwidth]
+    % CỘT TRÁI: CÔNG THỨC TOÁN & BẢNG THAM SỐ
+    \begin{column}{0.455\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!3,
+        colframe=FacultyNavy,
+        boxrule=0.85pt,
+        arc=3pt,
+        left=5pt, right=5pt, top=4.5pt, bottom=4.5pt,
+        height=5.95cm
+      ]
+        {\fontsize{8.0pt}{9.5pt}\selectfont\bfseries\color{FacultyNavy} 1. Mô hình Điểm Ưu tiên Động}\\[4pt]
+        \centering
+        {\normalsize\bfseries\color{FacultyNavy} $S_k(t) = P_k^{\text{base}} + \alpha_k \cdot w_k(t)$}\par
+        \vspace{2pt}
+        {\fontsize{6.6pt}{8.0pt}\selectfont\color{TextMuted} $w_k(t)$: Thời gian chờ gói đầu hàng đợi $Q_k$ (ms)}\\[7pt]
+
+        \raggedright
+        {\fontsize{7.2pt}{8.6pt}\selectfont\bfseries\color{DarkMain} Bảng tham số thiết kế:}\\[3pt]
+        \centering
+        \setlength{\tabcolsep}{2.5pt}
+        \renewcommand{\arraystretch}{1.22}
+        {\fontsize{6.6pt}{8.0pt}\selectfont
+        \begin{tabular}{@{} l c c l @{}}
+          \toprule[0.6pt]
+          \textbf{Hàng đợi} & $P_k^{\text{base}}$ & $\alpha_k$ & \textbf{Đặc tính vận hành} \\
+          \midrule[0.3pt]
+          \textbf{$Q_{\text{High}}$} & $120.0$ & $5.00$ & Ưu tiên tức thời, trễ thấp \\
+          \textbf{$Q_{\text{Med}}$}  & $50.0$  & $0.90$ & Chu kỳ cảm biến, tăng vừa \\
+          \textbf{$Q_{\text{Low}}$}  & $15.0$  & $1.45$ & Lão hóa nhanh ($\alpha_{\text{Low}} > \alpha_{\text{Med}}$) \\
+          \bottomrule[0.6pt]
+        \end{tabular}
+        }\par
+        \vspace{6pt}
+        \raggedright
+        {\fontsize{6.5pt}{8.2pt}\selectfont\color{TextDark}
+        $\bullet$ \textbf{Ý nghĩa:} Khi chờ lâu, điểm $S_{\text{Low}}(t)$ tăng nhanh hơn $S_{\text{Med}}(t)$, tự động kéo gói Low lên đầu hàng đợi.}
+      \end{tcolorbox}
+    \end{column}
+    \hfill
+    % CỘT PHẢI: ĐỒ THỊ MINH HỌA + RÚT GỌN CHỐNG BỎ ĐÓI
+    \begin{column}{0.525\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!3,
+        colframe=FacultyNavy,
+        boxrule=0.85pt,
+        arc=3pt,
+        left=5pt, right=5pt, top=4.5pt, bottom=4.5pt,
+        height=5.95cm
+      ]
+        {\fontsize{8.0pt}{9.5pt}\selectfont\bfseries\color{FacultyNavy} 2. Cơ chế Chống Bỏ đói (Starvation-Free)}\\[1pt]
+        \centering
+        \begin{tikzpicture}[x=0.060cm, y=0.0130cm, font=\fontsize{5.6pt}{6.6pt}\selectfont]
+          % Grid lines
+          \draw[DarkMain!12, thin] (0,50) -- (88,50);
+          \draw[DarkMain!12, thin] (0,120) -- (88,120);
+          \draw[DarkMain!12, dashed] (24.1,0) -- (24.1,50);
+          \draw[DarkMain!12, dashed] (72.4,0) -- (72.4,120);
+
+          % Axes
+          \draw[->, >=Stealth, DarkMain, line width=0.7pt] (0,0) -- (92,0) node[right] {$w_{\text{Low}}$ (ms)};
+          \draw[->, >=Stealth, DarkMain, line width=0.7pt] (0,0) -- (0,155) node[above] {$S_k$};
+
+          % Y ticks
+          \node[left] at (0,15) {$15$};
+          \node[left, color=FacultyYellow!75!black] at (0,50) {$50$};
+          \node[left, color=DarkRed] at (0,120) {$120$};
+
+          % X ticks
+          \node[below] at (0,0) {$0$};
+          \node[below] at (24.1,0) {$24.1$};
+          \node[below] at (72.4,0) {$72.4$};
+
+          % Lines (w_Med ~ 0, w_High ~ 0)
+          \draw[DarkRed, line width=1.1pt] (0,120) -- (88,120) node[right, font=\fontsize{5.5pt}{6.3pt}\selectfont] {$P_{\text{High}}^{\text{base}}$};
+          \draw[FacultyYellow!85!black, line width=1.1pt] (0,50) -- (88,50) node[right, font=\fontsize{5.5pt}{6.3pt}\selectfont] {$P_{\text{Med}}^{\text{base}}$};
+          \draw[FacultyYellow!65!black, dashed, line width=0.75pt] (0,50) -- (88,129.2);
+          \node[above, color=FacultyYellow!70!black, font=\fontsize{5.0pt}{5.8pt}\selectfont] at (44,92) {$S_{\text{Med}}(w)$};
+
+          % S_Low(w) = 15 + 1.45*w
+          \draw[GreenMain, line width=1.35pt] (0,15) -- (88,142.6) node[right, font=\fontsize{5.6pt}{6.4pt}\selectfont\bfseries] {$S_{\text{Low}}$};
+
+          % Intersection dots
+          \fill[FacultyYellow!85!black] (24.1,50) circle (2.2pt);
+          \node[above left, color=DarkMain, font=\fontsize{5.2pt}{6.0pt}\selectfont] at (25,52) {Vượt Med};
+          \fill[DarkRed] (72.4,120) circle (2.2pt);
+          \node[above left, color=DarkRed, font=\fontsize{5.2pt}{6.0pt}\selectfont] at (71,123) {Vượt High};
+        \end{tikzpicture}\par
+        \vspace{1pt}
+        \raggedright
+        {\fontsize{5.9pt}{7.2pt}\selectfont\raggedright
+        \textbf{\color{FacultyNavy}$\blacktriangleright$ Ngưỡng chuyển ưu tiên lý thuyết ($w_{\text{Med}}, w_{\text{High}} \approx 0$):}\\
+        $S_{\text{Low}}$ vượt $P_{\text{Med}}^{\text{base}}$ ở $24.1\text{ ms}$ và vượt $P_{\text{High}}^{\text{base}}$ ở $\frac{120-15}{1.45} \approx \mathbf{72.4\text{ ms}}$ (nếu Med cùng chờ: $63.6\text{ ms}$).\\
+        $\longrightarrow$ Khi tính $w_{\text{High}} \le 7.5\text{ ms}$ và $\Delta t = 5\text{ ms}$, cận trên lý thuyết tăng theo $S_{\text{High}}$.
+        }
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 12b: THUẬT TOÁN AAPQ - QUY TRÌNH ĐIỀU PHỐI 3 BƯỚC
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần II \textbar\ Thuật toán AAPQ (Lưu đồ)}
+\begin{frame}
+  \frametitle{AAPQ: Quy trình Điều phối 3 Bước ($\Delta t = 5\text{ ms}$)}
+  \vspace{-0.25cm}
+
+  % LƯU ĐỒ ĐIỀU PHỐI THAY CHO 3 KHỐI CHỮ
+  \begin{tcolorbox}[
+    enhanced,
+    colback=DarkMain!2,
+    colframe=FacultyNavy,
+    boxrule=0.85pt,
+    arc=3pt,
+    left=6pt, right=6pt, top=6pt, bottom=6pt,
+    height=4.85cm
+  ]
+    \centering
+    \vspace{0.15cm}
+    \resizebox{0.97\linewidth}{!}{%
+    \begin{tikzpicture}[
+      node distance=0.55cm and 0.65cm,
+      proc/.style={
+        rectangle, rounded corners=3pt,
+        draw=FacultyNavy, fill=white, line width=0.85pt,
+        minimum height=0.85cm, inner xsep=7pt, inner ysep=4pt,
+        font=\fontsize{7.2pt}{8.6pt}\selectfont\bfseries\color{FacultyNavy},
+        align=center
+      },
+      dec/.style={
+        diamond, aspect=2.1,
+        draw=FacultyNavy, fill=FacultyNavy!5, line width=0.9pt,
+        inner sep=2pt,
+        font=\fontsize{6.8pt}{8.0pt}\selectfont\bfseries\color{FacultyNavy},
+        align=center
+      },
+      urgent/.style={
+        proc, draw=FacultyNavy, fill=FacultyNavy!8, text=FacultyNavy
+      },
+      send/.style={
+        proc, fill=FacultyNavy, text=white
+      },
+      arr/.style={->, >=Stealth, line width=0.95pt, color=FacultyNavy}
+    ]
+      % Hàng chính (nhánh Không)
+      \node[proc] (start) {Bắt đầu\\($\Delta t = 5\text{ ms}$)};
+      \node[dec, right=of start] (guard) {$Q_{\text{High}} \neq \varnothing$ \&\\$w_{\text{High}} \ge 7.5\text{ ms}$?};
+      \node[proc, right=0.65cm of guard] (calc) {Tính $S_k(t)$\\cho $Q_k \neq \varnothing$};
+      \node[proc, right=0.45cm of calc] (pick) {Chọn $k^*$\\$= \arg\max S_k$};
+      \node[dec, right=0.45cm of pick] (ishigh) {$k^* = \text{High}$?};
+      \node[proc, right=0.55cm of ishigh] (batch) {Micro-Batching\\(Med/Low, $K \le 3$)};
+      \node[send, right=0.45cm of batch] (send) {Gửi UDP};
+
+      % Nhánh Có (Deadline Guard hoặc k* = High)
+      \node[urgent, above=0.75cm of calc] (emerg) {Xuất ngay $Q_{\text{High}}$\\($K = 1$, bỏ gom khung)};
+
+      % Mũi tên
+      \draw[arr] (start) -- (guard);
+      \draw[arr] (guard) -- node[above, font=\fontsize{6.2pt}{7pt}\selectfont\bfseries\color{TextDark}] {Không} (calc);
+      \draw[arr] (calc) -- (pick);
+      \draw[arr] (pick) -- (ishigh);
+      \draw[arr] (ishigh) -- node[above, font=\fontsize{6.2pt}{7pt}\selectfont\bfseries\color{TextDark}] {Không} (batch);
+      \draw[arr] (batch) -- (send);
+
+      \draw[arr] (guard.north) |- node[pos=0.25, left, font=\fontsize{6.2pt}{7pt}\selectfont\bfseries\color{FacultyNavy}] {Có} (emerg.west);
+      \draw[arr] (ishigh.north) |- node[pos=0.25, right, font=\fontsize{6.2pt}{7pt}\selectfont\bfseries\color{FacultyNavy}] {Có ($K=1$)} (emerg.east);
+      \draw[arr] (emerg.north) -- ++(0,0.22) -| (send.north);
+    \end{tikzpicture}%
+    }\\[10pt]
+
+    \begin{minipage}{0.95\linewidth}
+      \fontsize{7.2pt}{9.2pt}\selectfont\color{TextDark}
+      $\bullet$ \textbf{Bước 1 (Deadline Guard):} Khi $w_{\text{High}} \ge \tau = 7.5\text{ ms}$ ($\approx 30\%$ hạn chót $25\text{ ms}$), đẩy gói High đi ngay để bảo vệ hạn chót.\\[3pt]
+      $\bullet$ \textbf{Bước 2 \& 3 (Lão hóa \& Chọn hàng đợi):} Nếu chưa chạm ngưỡng khẩn, tính điểm $S_k(t)$ và chọn $k^* = \arg\max S_k(t)$ đưa qua bộ đệm Micro-Batching.
+    \end{minipage}
+  \end{tcolorbox}
+
+  \vspace{0.15cm}
+  % DÒNG CUỐI: ĐỘ PHỨC TẠP
+  \begin{tcolorbox}[
+    enhanced,
+    colback=FacultyNavy!4,
+    colframe=FacultyNavy,
+    boxrule=0.8pt,
+    arc=3pt,
+    left=5pt, right=5pt, top=4pt, bottom=4pt
+  ]
+    \centering
+    {\fontsize{7.2pt}{8.8pt}\selectfont\color{FacultyNavy}
+    \textbf{Độ phức tạp tính toán:} $\mathcal{O}(1)$ với 3 phép nhân và so sánh 3 phần tử. Thời gian thực thi $< 12\,\mu\text{s}$ trên ESP32-C3 160\,MHz.}
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 13a: MICRO-BATCHING - VẤN ĐỀ & CƠ CHẾ KÍCH HOẠT KÉP
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần II \textbar\ Gom khung Micro-Batching}
+\begin{frame}
+  \frametitle{Micro-Batching: Vấn đề \& Cơ chế Kích hoạt Kép}
+  \vspace{-0.25cm}
+  \begin{columns}[T, onlytextwidth]
+    % BÊN TRÁI: BÀI TOÁN OVERHEAD HEADER & TRANH CHẤP KÊNH (2 Ý)
+    \begin{column}{0.48\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!3,
+        colframe=FacultyNavy,
+        boxrule=0.85pt,
+        arc=3pt,
+        left=6pt, right=6pt, top=5pt, bottom=5pt,
+        height=5.75cm
+      ]
+        {\fontsize{8.2pt}{9.8pt}\selectfont\bfseries\color{FacultyNavy} 1. Bài toán Overhead \& Tranh chấp Kênh}\\[6pt]
+        {\fontsize{7.3pt}{9.5pt}\selectfont
+        \begin{itemize}\setlength{\itemsep}{8pt}\setlength{\leftmargini}{10pt}
+          \item \textbf{Overhead header lớn:} Mỗi khung CAN ($15\text{ B}$) chỉ mang tối đa $8\text{ B}$ dữ liệu nhưng phải gánh $28\text{ B}$ header IP/UDP và $2\text{ B}$ CRC-16 (tổng $45\text{ B}$), khiến hiệu suất payload chỉ đạt $\eta = \dfrac{8}{45} = \mathbf{17.8\%}$.
+          \item \textbf{Tranh chấp kênh CSMA/CA:} Gửi rời rạc từng khung làm tăng số lần truy cập Wi-Fi, tăng đụng độ và thời gian chờ Backoff.
+        \end{itemize}
+        }
+      \end{tcolorbox}
+    \end{column}
+    \hfill
+    % BÊN PHẢI: SƠ ĐỒ DUAL-TRIGGER
+    \begin{column}{0.50\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!3,
+        colframe=FacultyNavy,
+        boxrule=0.85pt,
+        arc=3pt,
+        left=6pt, right=6pt, top=5pt, bottom=5pt,
+        height=5.75cm
+      ]
+        {\fontsize{8.2pt}{9.8pt}\selectfont\bfseries\color{FacultyNavy} 2. Sơ đồ Cơ chế Kích hoạt Kép (Dual-Trigger)}\\[6pt]
+        \centering
+        \begin{tikzpicture}[
+          node distance=0.45cm,
+          tbox/.style={
+            rectangle, rounded corners=3pt,
+            draw=FacultyNavy, fill=white, line width=0.85pt,
+            minimum width=2.85cm, minimum height=0.85cm, inner sep=4pt,
+            font=\fontsize{6.9pt}{8.3pt}\selectfont\color{TextDark}, align=center
+          },
+          outbox/.style={
+            rectangle, rounded corners=3pt,
+            draw=FacultyNavy, fill=FacultyNavy, line width=0.85pt,
+            minimum width=2.05cm, minimum height=1.25cm, inner sep=4pt,
+            font=\fontsize{7.2pt}{8.6pt}\selectfont\bfseries\color{white}, align=center
+          },
+          arr/.style={->, >=Stealth, line width=0.95pt, color=FacultyNavy}
+        ]
+          \node[tbox] (c1) {\textbf{\color{FacultyNavy}Ngưỡng gom khung}\\Đủ $K = 3$ khung CAN\\(tối đa 3 khung/gói)};
+          \node[tbox, below=0.55cm of c1] (c2) {\textbf{\color{FacultyNavy}Hết thời gian giữ}\\$T_{\text{hold}} = 5\text{ ms}$\\(gói đầu chờ tối đa $5\text{ ms}$)};
+          \node[outbox] (out) at (3.65, -0.70) {Đóng gói\\UDP \&\\Phát ngay};
+
+          \draw[arr] (c1.east) -- ++(0.35,0) |- (out.west);
+          \draw[arr] (c2.east) -- ++(0.35,0) |- (out.west);
+          \node[font=\fontsize{6.4pt}{7.5pt}\selectfont\bfseries\color{FacultyNavy}, fill=DarkMain!3, inner sep=1.5pt] at (2.15, -0.70) {HOẶC};
+        \end{tikzpicture}\\[8pt]
+
+        \raggedright
+        \begin{tcolorbox}[
+          enhanced, colback=FacultyNavy!4, colframe=FacultyNavy, boxrule=0.65pt, arc=2pt,
+          left=5pt, right=5pt, top=3.5pt, bottom=3.5pt, before skip=0pt, after skip=0pt
+        ]
+          {\fontsize{6.8pt}{8.5pt}\selectfont\color{TextDark}
+          \textbf{\color{FacultyNavy}Quy tắc gói khẩn (High):} Bỏ qua gom khung ($K = 1$) để phát ngay, tránh cộng thêm $T_{\text{hold}} = 5\text{ ms}$ vào độ trễ.}
+        \end{tcolorbox}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 13b: MICRO-BATCHING - CẤU TRÚC GÓI & HIỆU QUẢ ĐẠT ĐƯỢC
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần II \textbar\ Gom khung Micro-Batching}
+\begin{frame}
+  \frametitle{Micro-Batching: Cấu trúc Gói tin \& Hiệu quả}
+  \vspace{-0.28cm}
+
+  % KHỐI TRÊN: HÌNH CẤU TRÚC GÓI ĐƠN LẺ VÀ GÓI GOM KHUNG
+  \begin{tcolorbox}[
+    enhanced, colback=DarkMain!2, colframe=FacultyNavy, boxrule=0.85pt, arc=3pt,
+    left=6pt, right=6pt, top=4pt, bottom=4pt, before skip=0pt, after skip=0pt
+  ]
+    \centering
+    {\fontsize{7.8pt}{9.2pt}\selectfont\bfseries\color{FacultyNavy} So sánh cấu trúc đóng gói đơn lẻ ($K=1$) và gom khung ($K=3$)}\\[4pt]
+    \begin{tikzpicture}[font=\fontsize{6.4pt}{7.6pt}\selectfont]
+      % Single Frame
+      \node[anchor=east, font=\fontsize{6.8pt}{8.0pt}\selectfont\bfseries\color{DarkMain}] at (-0.15, 0.55) {Gói đơn ($K=1$, $45\text{ B}$):};
+      \node[draw=DarkMain, fill=BoxSub, minimum height=0.45cm, minimum width=2.2cm] (ip1) at (1.1, 0.55) {IP/UDP (28B)};
+      \node[draw=DarkMain, fill=FacultyNavy!12, minimum height=0.45cm, minimum width=2.4cm, right=-0.4pt of ip1] (c1) {CAN Frame (15B)};
+      \node[draw=DarkMain, fill=FacultyYellow!30, minimum height=0.45cm, minimum width=1.25cm, right=-0.4pt of c1] (crc1) {CRC (2B)};
+      \node[anchor=west, font=\fontsize{6.8pt}{8.0pt}\selectfont\color{TextDark}] at (6.05, 0.55) {$\eta = \dfrac{8}{28+15+2} = \mathbf{17.8\%}$};
+
+      % Micro batch
+      \node[anchor=east, font=\fontsize{6.8pt}{8.0pt}\selectfont\bfseries\color{FacultyNavy}] at (-0.15, -0.08) {Gói gom ($K=3$, $75\text{ B}$):};
+      \node[draw=DarkMain, fill=BoxSub, minimum height=0.45cm, minimum width=2.2cm] (ip2) at (1.1, -0.08) {IP/UDP (28B)};
+      \node[draw=DarkMain, fill=FacultyNavy!12, minimum height=0.45cm, minimum width=1.18cm, right=-0.4pt of ip2] (f1) {CAN 1};
+      \node[draw=DarkMain, fill=FacultyNavy!18, minimum height=0.45cm, minimum width=1.18cm, right=-0.4pt of f1] (f2) {CAN 2};
+      \node[draw=DarkMain, fill=FacultyNavy!24, minimum height=0.45cm, minimum width=1.18cm, right=-0.4pt of f2] (f3) {CAN 3};
+      \node[draw=DarkMain, fill=FacultyYellow!30, minimum height=0.45cm, minimum width=1.25cm, right=-0.4pt of f3] (crc2) {CRC (2B)};
+      \node[anchor=west, font=\fontsize{6.8pt}{8.0pt}\selectfont\color{GreenMain}] at (7.25, -0.08) {$\eta = \dfrac{24}{28+45+2} = \mathbf{32\%}$};
+    \end{tikzpicture}
+  \end{tcolorbox}
+
+  \vspace{0.12cm}
+
+  % KHỐI DƯỚI: BẢNG SO SÁNH SỐ LIỆU TÍNH LẠI & SỐ ĐO THỰC TỪ SLIDE 25
+  \begin{tcolorbox}[
+    enhanced, colback=DarkMain!2, colframe=FacultyNavy, boxrule=0.85pt, arc=3pt,
+    left=6pt, right=6pt, top=4pt, bottom=4pt, before skip=0pt, after skip=0pt
+  ]
+    \centering
+    \renewcommand{\arraystretch}{1.20}
+    \resizebox{0.99\linewidth}{!}{%
+    {\fontsize{7.0pt}{8.4pt}\selectfont
+    \begin{tabular}{@{} l c c l @{}}
+      \toprule[0.7pt]
+      \textbf{Chỉ tiêu đánh giá} & \textbf{Gói đơn ($K=1$)} & \textbf{Gói gom ($K=3$)} & \textbf{Hiệu quả / Thực đo Wi-Fi} \\
+      \midrule[0.4pt]
+      Kích thước gói UDP & $28+15+2 = 45\text{ B}$ & $28+45+2 = \mathbf{75\text{ B}}$ & Băng thông lý thuyết giảm $\mathbf{44\%}$ ($45 \rightarrow 25\text{ B}$/khung) \\
+      Overhead (header + CRC) / khung & $30\text{ B}$ & $\mathbf{10\text{ B}}$ & Overhead mỗi khung giảm $\mathbf{67\%}$ \\
+      Hiệu suất payload $\eta$ ($8\text{ B}$ dữ liệu) & $17.8\%$ & $\mathbf{32\%}$ & Hiệu suất payload tăng $\mathbf{1.8\times}$ \\
+      Thực đo Wi-Fi tải cao & $150\text{ pkt/s}$ ($112.8\text{ kbps}$) & $\mathbf{85\text{ pkt/s}}$ ($\mathbf{71.3\text{ kbps}}$) & Giảm $\mathbf{43\%}$ số gói UDP, giảm $\mathbf{37\%}$ ($\approx 1.6\times$) băng thông \\
+      \bottomrule[0.7pt]
+    \end{tabular}
+    }%
+    }\\[4pt]
+    {\fontsize{6.5pt}{8.0pt}\selectfont\color{TextMuted}
+    \textit{Ghi chú:} Lý thuyết $44\%$ giả định luôn $K=3$; thực đo tải cao đạt $37\%$ ứng với trung bình $1.76\text{ khung/gói}$. Ở tải thấp ($20\text{ fps}$), trung bình $\approx 1\text{ khung/gói}$ ($\approx 15\text{ kbps}$).}
+  \end{tcolorbox}
+\end{frame}
+
+% SLIDE 10: KẾ QUẢ MÔ PHỎNG: BẢN TIN KHẨN (HÌNH 5.2)
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần III \textbar\ Mô phỏng thuật toán}
+% ------------------------------------------------------------------------------
+% TRANG BÌA PHẦN III (Section Divider chuẩn Khoa Điện tử)
+% ------------------------------------------------------------------------------
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    % 1. Góc trên bên phải: Dải vàng & Tam giác Navy
+    \fill[FacultyYellow] 
+      ([shift={(12.40cm, 0)}]current page.north west) -- 
+      ([shift={(12.90cm, 0)}]current page.north west) -- 
+      ([shift={(16.00cm, -3.10cm)}]current page.north west) -- 
+      ([shift={(16.00cm, -3.60cm)}]current page.north west) -- cycle;
+    \fill[FacultyNavy] 
+      ([shift={(13.00cm, 0)}]current page.north west) -- 
+      (current page.north east) -- 
+      ([shift={(16.00cm, -3.00cm)}]current page.north west) -- cycle;
+
+    % 2. Góc dưới bên trái: Dải vàng & Tam giác Navy
+    \fill[FacultyYellow] 
+      ([shift={(0, -5.90cm)}]current page.north west) -- 
+      ([shift={(0, -5.40cm)}]current page.north west) -- 
+      ([shift={(3.60cm, -9.00cm)}]current page.north west) -- 
+      ([shift={(3.10cm, -9.00cm)}]current page.north west) -- cycle;
+    \fill[FacultyNavy] 
+      ([shift={(0, -6.00cm)}]current page.north west) -- 
+      (current page.south west) -- 
+      ([shift={(3.00cm, -9.00cm)}]current page.north west) -- cycle;
+
+    % 3. Tiêu đề phân đoạn ở giữa
+    \node[anchor=center] at (current page.center) {
+      \begin{minipage}{14.5cm}
+        \centering
+        {\fontsize{14pt}{18pt}\selectfont\bfseries\color{FacultyYellow} PHẦN III}\\[0.30cm]
+        {\fontsize{22pt}{28pt}\selectfont\bfseries\color{FacultyNavy} Triển khai Thực nghiệm \& Đánh giá}\\[0.35cm]
+        {\color{FacultyYellow}\rule{4.5cm}{2.8pt}}
+      \end{minipage}
+    };
+  \end{tikzpicture}
+\end{frame}
+
+
+% ------------------------------------------------------------------------------
+% SLIDE THIẾT LẬP THÍ NGHIỆM (MÔ PHỎNG & PHẦN CỨNG)
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần III \textbar\ Thiết lập thí nghiệm}
+\begin{frame}
+  \frametitle{Thiết lập Thí nghiệm Mô phỏng \& Phần cứng}
+  \vspace{-0.25cm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.488\textwidth}
+      \begin{tcolorbox}[
+        enhanced, colback=DarkMain!2, colframe=FacultyNavy, boxrule=0.85pt, arc=3pt,
+        left=6pt, right=6pt, top=5pt, bottom=5pt, height=5.85cm
+      ]
+        {\fontsize{8.2pt}{9.8pt}\selectfont\bfseries\color{FacultyNavy} 1. Cấu hình Mô phỏng (Python, 10 lần chạy)}\\[5pt]
+        {\fontsize{7.1pt}{9.1pt}\selectfont
+        \begin{itemize}\setlength{\itemsep}{4.5pt}\setlength{\leftmargini}{10pt}
+          \item \textbf{Kịch bản tải Burst:} Nền ổn định $\approx 81\text{ fps}$, chèn các đợt bùng phát $\approx 250\text{ fps}$ tại các cửa sổ $[1.0\text{--}1.9\text{s}], [6.0\text{--}6.9\text{s}], \dots$ trong $30\text{s}$.
+          \item \textbf{Lặp thống kê:} $10$ lần chạy độc lập với $\text{seed} = 2026 + 17i$ ($i = 0 \dots 9$).
+          \item \textbf{Thông số Gateway:} Dung lượng hàng đợi $256\text{ gói/lớp}$ ($768$ cho FIFO); tốc độ phục vụ đơn khung $C = 200\text{ pps}$ ($\Delta t = 5\text{ ms}$).
+        \end{itemize}
+        }
+      \end{tcolorbox}
+    \end{column}
+    \hfill
+    \begin{column}{0.488\textwidth}
+      \begin{tcolorbox}[
+        enhanced, colback=DarkMain!2, colframe=FacultyNavy, boxrule=0.85pt, arc=3pt,
+        left=6pt, right=6pt, top=5pt, bottom=5pt, height=5.85cm
+      ]
+        {\fontsize{8.2pt}{9.8pt}\selectfont\bfseries\color{FacultyNavy} 2. Phần cứng \& Định nghĩa Chỉ số}\\[5pt]
+        {\fontsize{7.1pt}{9.1pt}\selectfont
+        \begin{itemize}\setlength{\itemsep}{4.5pt}\setlength{\leftmargini}{10pt}
+          \item \textbf{Mạng thực nghiệm:} 2 node ESP32-C3, bus CAN $500\text{ kbps}$, Gateway nối Wi-Fi AP nội bộ tới UDP Server (cổng \code{19555}).
+          \item \textbf{Chỉ số $R_{25}$:} Tỷ lệ phần trăm gói tin đến đích đúng hạn ($\le 25\text{ ms}$) tính trên tập gói trong cửa sổ Burst.
+          \item \textbf{Gói bị chặn (Dashboard):} Số gói nhiễu/ngoài danh sách bị bộ lọc \textbf{ID Whitelist} loại bỏ trước hàng đợi (khác với gói rớt do tràn đệm; $\text{PDR} = 100\%$ trên gói hợp lệ).
+        \end{itemize}
+        }
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 15: KẾT QUẢ MÔ PHỎNG: BẢN TIN KHẨN (ĐỢT BURST)
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần III \textbar\ Mô phỏng thuật toán}
+\begin{frame}
+  \frametitle{Mô phỏng: Bản tin Khẩn trong đợt Burst}
+  \vspace{-0.25cm}
+  \centering
+  \includegraphics[height=5.40cm, keepaspectratio]{figures/fig_exp2_high_burst_bar_zoom.png}
+
+  \vspace{0.05cm}
+  \begin{tcolorbox}[
+    enhanced,
+    colback=FacultyNavy!3,
+    colframe=FacultyNavy,
+    boxrule=0.80pt,
+    arc=2.5pt,
+    left=7pt, right=7pt, top=3.2pt, bottom=3.2pt,
+    before skip=1pt, after skip=0pt
+  ]
+    \centering
+    {\fontsize{7.3pt}{9.0pt}\selectfont
+      \textbf{\color{FacultyNavy}Mô phỏng 10 lần chạy (trong đợt Burst):}
+      FIFO High $\text{P95} = \mathbf{107.6\text{ ms}}$ ($R_{25}=16.6\%$)
+      \quad\textbar\quad
+      SPQ High $\text{P95} = \mathbf{7.6\text{ ms}}$ (nhưng Low $\text{P95} = 896.8\text{ ms}$)
+      \quad\textbar\quad
+      \textbf{\color{FacultyNavy}AAPQ+Batch High $\text{P95} = 4.7\text{ ms}$ ($R_{25}=100\%$)}
+    }
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 16: KẾ QUẢ MÔ PHỎNG: ĐÁP ỨNG THỜI GIAN THỰC LỚP HIGH
+% ------------------------------------------------------------------------------
+\begin{frame}
+  \frametitle{Mô phỏng: Đáp ứng Thời gian thực Lớp High}
+  \vspace{-0.25cm}
+  \centering
+  \makebox[\textwidth][c]{\includegraphics[width=15.0cm, height=5.35cm, keepaspectratio]{figures/fig_exp2_high_burst_timeline.png}}
+
+  \vspace{0.05cm}
+  \begin{tcolorbox}[
+    enhanced,
+    colback=FacultyNavy!3,
+    colframe=FacultyNavy,
+    boxrule=0.80pt,
+    arc=2.5pt,
+    left=7pt, right=7pt, top=3.2pt, bottom=3.2pt,
+    before skip=1pt, after skip=0pt
+  ]
+    \centering
+    {\fontsize{7.1pt}{8.9pt}\selectfont
+      \textbf{\color{FacultyNavy}Qua 3 đợt Burst:} FIFO dồn ứ vượt $> 110\text{ ms}$ (vi phạm $25\text{ ms}$);
+      còn hai đường sát đáy là \textbf{SPQ} ($\text{TB } 3.7,\ \text{P95 } 7.6\text{ ms}$) và \textbf{AAPQ+Batch} ($\text{TB } 2.4,\ \text{P95 } 4.7\text{ ms}$) đều dưới $8\text{ ms}$.
+    }
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 17: KẾT QUẢ MÔ PHỎNG: SO SÁNH ĐỘ TRỄ CÁC LỚP ƯU TIÊN
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần III \textbar\ Mô phỏng thuật toán}
+\begin{frame}
+  \frametitle{Mô phỏng: So sánh Độ trễ Các lớp Ưu tiên}
+  \vspace{-0.25cm}
+  \centering
+  \makebox[\textwidth][c]{\includegraphics[width=15.0cm, height=5.35cm, keepaspectratio]{figures/fig_exp3_starvation_classes.png}}
+
+  \vspace{0.05cm}
+  \begin{tcolorbox}[
+    enhanced,
+    colback=FacultyNavy!3,
+    colframe=FacultyNavy,
+    boxrule=0.80pt,
+    arc=2.5pt,
+    left=7pt, right=7pt, top=3.2pt, bottom=3.2pt,
+    before skip=1pt, after skip=0pt
+  ]
+    \centering
+    {\fontsize{7.1pt}{8.8pt}\selectfont
+      \textbf{\color{FacultyNavy}Phân phối trễ 10 lần chạy (Burst $\approx 250\text{ fps}$):}
+      FIFO dồn ứ cả 3 lớp ($\text{P95 } 107.5\text{ ms}$);
+      SPQ bỏ đói lớp Low ($\text{P95 } 896.8\text{ ms}$);
+      \textbf{AAPQ + Micro-Batching} giữ cả 3 lớp ổn định ở $\mathbf{4.7\text{--}4.8\text{ ms}}$.
+    }
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE BẢNG TỔNG HỢP MÔ PHỎNG (10 LẦN CHẠY, RÚT GỌN 4 CỘT)
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần III \textbar\ Tổng hợp mô phỏng}
+\begin{frame}
+  \frametitle{Tổng hợp Kết quả Mô phỏng (10 lần chạy, CI 95\%)}
+  \vspace{-0.22cm}
+  \begin{tcolorbox}[
+    enhanced, colback=DarkMain!2, colframe=FacultyNavy, boxrule=0.85pt, arc=3pt,
+    left=6pt, right=6pt, top=6pt, bottom=6pt, before skip=0pt, after skip=0pt
+  ]
+    \centering
+    \renewcommand{\arraystretch}{1.45}
+    \resizebox{0.98\linewidth}{!}{%
+    {\fontsize{8.0pt}{9.6pt}\selectfont
+    \begin{tabular}{@{} l c c c @{}}
+      \toprule[0.8pt]
+      \textbf{Phương án} & \textbf{High (TB $\pm$ CI / P95)} & \textbf{Med (TB $\pm$ CI / P95)} & \textbf{Low (TB $\pm$ CI / P95)} \\
+      \midrule[0.5pt]
+      FIFO & $59.9 \pm 1.8$ / $107.6$ & $61.2 \pm 2.3$ / $107.5$ & $60.2 \pm 1.7$ / $107.5$ \\
+      SPQ (Chung \& Lee) & $3.7 \pm 0.2$ / $7.6$ & $111.0 \pm 6.2$ / $195.0$ & $531.5 \pm 16.5$ / $896.8$ \\
+      \textbf{AAPQ + Batch (Đề xuất)} & $\mathbf{2.4 \pm 0.1}$ / $\mathbf{4.7}$ & $\mathbf{2.8 \pm 0.4}$ / $\mathbf{4.8}$ & $\mathbf{2.5 \pm 0.1}$ / $\mathbf{4.7}$ \\
+      \bottomrule[0.8pt]
+    \end{tabular}
+    }%
+    }\\[10pt]
+    \raggedright
+    {\fontsize{7.4pt}{9.6pt}\selectfont\color{TextDark}
+    \begin{itemize}\setlength{\itemsep}{4pt}\setlength{\parskip}{0pt}\setlength{\leftmargini}{10pt}
+      \item \textbf{Đơn vị:} ms (tỷ lệ rớt gói $= \mathbf{0\%}$ ở cả 3 phương án).
+      \item \textbf{Thiết lập:} 10 lần chạy mô phỏng độc lập, cửa sổ Burst $\approx 250\text{ fps}$, $t_{0.025,9}=2.262$.
+      \item \textbf{Nhận xét:} FIFO nghẽn đồng đều ($\text{P95 } 107.5\text{ ms}$); SPQ ưu tiên High nhưng bỏ đói Low ($\text{P95 } 896.8\text{ ms}$); \textbf{AAPQ + Batch} giữ cả 3 lớp ổn định ở $\mathbf{4.7\text{--}4.8\text{ ms}}$ ($R_{25} = 100\%$).
+    \end{itemize}
+    }
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 18: TRIỂN KHAI PHẦN CỨNG: MẠNG CAN 2 NODE PHÂN TÁN
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần III \textbar\ Thực nghiệm phần cứng}
+\begin{frame}
+  \frametitle{Triển khai Phần cứng: Mạng CAN 2 Node}
+  \vspace{-0.26cm}
+
+  % SƠ ĐỒ KHỐI 2 NODE DÙNG CHUNG BUS CANH / CANL
+  \begin{tcolorbox}[
+    enhanced, colback=DarkMain!2, colframe=FacultyNavy, boxrule=0.85pt, arc=3pt,
+    left=5pt, right=5pt, top=5pt, bottom=5pt, before skip=0pt, after skip=0pt
+  ]
+    \centering
+    \begin{tikzpicture}[
+      nbox/.style={
+        rectangle, rounded corners=3pt, draw=FacultyNavy, fill=white, line width=0.85pt,
+        minimum width=5.4cm, minimum height=1.35cm, inner sep=5pt, align=center,
+        font=\fontsize{7.1pt}{8.6pt}\selectfont
+      },
+      tbox/.style={
+        rectangle, rounded corners=2pt, draw=DarkMain, fill=FacultyNavy!8, line width=0.7pt,
+        minimum width=3.0cm, minimum height=0.45cm, inner sep=2pt, align=center,
+        font=\fontsize{6.6pt}{7.8pt}\selectfont\bfseries\color{FacultyNavy}
+      }
+    ]
+      % 2 Nodes
+      \node[nbox] (n1) at (-3.5, 0) {\textbf{\color{FacultyNavy}Node 1: Cảm biến \& An toàn (ESP32-C3)}\\Nút Boot (GPIO9) \code{0x020}, LED đỏ \& Buzzer (\code{0x700})\\DHT11 (\code{0x240}), LDR (\code{0x510}) {\fontsize{6.0pt}{7pt}\selectfont\color{TextMuted}(Wokwi: DHT22)}};
+      \node[nbox] (n2) at (3.5, 0) {\textbf{\color{FacultyNavy}Node 2: Gateway (ESP32-C3)}\\TWAI + AAPQ + Micro-Batching\\OLED SSD1306, Wi-Fi UDP \code{19555}};
+
+      % Transceivers
+      \node[tbox, below=0.35cm of n1] (t1) {SN65HVD230 \#1};
+      \node[tbox, below=0.35cm of n2] (t2) {SN65HVD230 \#2};
+
+      \draw[<->, >=Stealth, FacultyNavy, line width=0.85pt] (n1.south) -- (t1.north);
+      \draw[<->, >=Stealth, FacultyNavy, line width=0.85pt] (n2.south) -- (t2.north);
+
+      % Shared CAN Bus (CANH & CANL)
+      \draw[FacultyNavy, line width=1.4pt] (-5.8, -1.90) -- (5.8, -1.90);
+      \draw[DarkMain, line width=1.4pt] (-5.8, -2.18) -- (5.8, -2.18);
+      \node[left, font=\fontsize{6.6pt}{7.6pt}\selectfont\bfseries\color{FacultyNavy}] at (-5.8, -1.90) {CANH};
+      \node[left, font=\fontsize{6.6pt}{7.6pt}\selectfont\bfseries\color{DarkMain}] at (-5.8, -2.18) {CANL};
+
+      % Taps from bottom of transceivers to shared bus
+      \foreach \x in {-3.5, 3.5} {
+        \draw[FacultyNavy, line width=0.85pt] (\x-0.30, -1.49) -- (\x-0.30, -1.90);
+        \fill[FacultyNavy] (\x-0.30, -1.90) circle (1.7pt);
+        \draw[DarkMain, line width=0.85pt] (\x+0.30, -1.49) -- (\x+0.30, -2.18);
+        \fill[DarkMain] (\x+0.30, -2.18) circle (1.7pt);
+      }
+
+      % 120 Ohm Terminators
+      \draw[DarkMain, fill=white, line width=0.8pt] (-5.5, -1.90) rectangle (-5.15, -2.18);
+      \node[below, font=\fontsize{6.2pt}{7.2pt}\selectfont\bfseries] at (-5.32, -2.21) {$120\,\Omega$};
+      \draw[DarkMain, fill=white, line width=0.8pt] (5.15, -1.90) rectangle (5.5, -2.18);
+      \node[below, font=\fontsize{6.2pt}{7.2pt}\selectfont\bfseries] at (5.32, -2.21) {$120\,\Omega$};
+    \end{tikzpicture}
+  \end{tcolorbox}
+
+  \vspace{0.12cm}
+  % BẢNG CHÂN KẾT NỐI GPIO
+  \begin{tcolorbox}[
+    enhanced, colback=DarkMain!2, colframe=FacultyNavy, boxrule=0.85pt, arc=3pt,
+    left=6pt, right=6pt, top=4.5pt, bottom=4.5pt, before skip=0pt, after skip=0pt
+  ]
+    \centering
+    \renewcommand{\arraystretch}{1.25}
+    \resizebox{0.98\linewidth}{!}{%
+    {\fontsize{7.0pt}{8.4pt}\selectfont
+    \begin{tabular}{@{} l l l l @{}}
+      \toprule[0.6pt]
+      \textbf{Thiết bị / Node} & \textbf{Giao tiếp TWAI (CAN)} & \textbf{Cảm biến / Cơ cấu} & \textbf{CAN ID đảm nhiệm} \\
+      \midrule[0.3pt]
+      \textbf{Node 1 (Cảm biến \& An toàn)} & TX: GPIO4, RX: GPIO5 & Boot (GPIO9), DHT11, LDR, LED, Buzzer & \code{0x020}, \code{0x240}, \code{0x510}, \code{0x700} \\
+      \textbf{Node 2 (Gateway)} & TX: GPIO4, RX: GPIO5 & OLED SSD1306 (I2C SDA/SCL), Wi-Fi & Thu nhận bus $\rightarrow$ UDP \code{19555} \\
+      \bottomrule[0.6pt]
+    \end{tabular}
+    }%
+    }
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 19: THỰC NGHIỆM PHẦN CỨNG: HỆ THỐNG MẠCH THỰC TẾ
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần III \textbar\ Thực nghiệm phần cứng}
+\begin{frame}
+  \frametitle{Thực nghiệm Phần cứng: Hệ thống Mạch Thực tế}
+  \vspace{-0.25cm}
+  \centering
+  \includegraphics[height=5.35cm, width=15.0cm, keepaspectratio]{figures/mach_breadboard_thuc_te_zoom.png}
+
+  \vspace{0.05cm}
+  \begin{tcolorbox}[
+    enhanced,
+    colback=FacultyNavy!3,
+    colframe=FacultyNavy,
+    boxrule=0.80pt,
+    arc=2.5pt,
+    left=7pt, right=7pt, top=3.2pt, bottom=3.2pt,
+    before skip=1pt, after skip=0pt
+  ]
+    \centering
+    {\fontsize{7.2pt}{8.9pt}\selectfont
+      \textbf{\color{FacultyNavy}2 Node trên breadboard (bus CAN $500\text{ kbps}$, trở $120\,\Omega$):}
+      Node 1 (Nút khẩn Boot, DHT11, LDR, LED/Buzzer) \textbar\ Node 2 (Gateway ESP32-C3, OLED SSD1306).
+    }
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 20: THỰC NGHIỆM PHẦN CỨNG: KÍCH HOẠT NGẮT KHẨN CẤP
+% ------------------------------------------------------------------------------
+\begin{frame}
+  \frametitle{Thực nghiệm: Kích hoạt Ngắt Khẩn cấp}
+  \vspace{-0.25cm}
+  \centering
+  \includegraphics[height=5.35cm, width=15.0cm, keepaspectratio]{figures/fig_hardware_boot_alarm_zoom.png}
+
+  \vspace{0.05cm}
+  \begin{tcolorbox}[
+    enhanced,
+    colback=FacultyNavy!3,
+    colframe=FacultyNavy,
+    boxrule=0.80pt,
+    arc=2.5pt,
+    left=7pt, right=7pt, top=3.2pt, bottom=3.2pt,
+    before skip=1pt, after skip=0pt
+  ]
+    \centering
+    {\fontsize{7.2pt}{8.9pt}\selectfont
+      \textbf{\color{FacultyNavy}Ngắt khẩn cấp phần cứng:} Nhấn nút Boot (GPIO9) phát khung ID \code{0x020} chiếm quyền ưu tiên CSMA/CR trên bus CAN, kích hoạt LED đỏ và còi Buzzer tức thì.
+    }
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 21: SERVER VÀ WEB DASHBOARD
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần III \textbar\ Phần mềm \& Giám sát}
+\begin{frame}
+  \frametitle{Triển khai Phần mềm: Server \& Dashboard}
+  \vspace{-0.25cm}
+  \centering
+  \makebox[\textwidth][c]{\includegraphics[width=15.0cm, height=5.35cm, keepaspectratio]{figures/live_dashboard_capture_zoom.png}}
+
+  \vspace{0.05cm}
+  \begin{tcolorbox}[
+    enhanced,
+    colback=FacultyNavy!3,
+    colframe=FacultyNavy,
+    boxrule=0.80pt,
+    arc=2.5pt,
+    left=7pt, right=7pt, top=3.2pt, bottom=3.2pt,
+    before skip=1pt, after skip=0pt
+  ]
+    \centering
+    {\fontsize{7.2pt}{8.9pt}\selectfont
+      \textbf{\color{FacultyNavy}UDP Server (Port 19555, nền $\approx 81\text{ fps}$):}
+      0 lỗi CRC-16 trên \textbf{49.984 gói UDP} (\textbf{57.915 khung CAN}); thông lượng $60.3\text{ kbps}$; $1.366$ gói nhiễu bị bộ lọc Whitelist chặn.
+    }
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 22: THỰC NGHIỆM: HIỆN TƯỢNG NGHẼN DÒNG FIFO
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần III \textbar\ Thực nghiệm Hệ thống}
+\begin{frame}
+  \frametitle{Thực nghiệm: Hiện tượng Nghẽn dòng FIFO}
+  \vspace{-0.25cm}
+  \centering
+  \makebox[\textwidth][c]{\includegraphics[width=15.0cm, height=5.35cm, keepaspectratio]{figures/fig_demo_fifo_burst_zoom.png}}
+
+  \vspace{0.05cm}
+  \begin{tcolorbox}[
+    enhanced,
+    colback=FacultyNavy!3,
+    colframe=FacultyNavy,
+    boxrule=0.80pt,
+    arc=2.5pt,
+    left=7pt, right=7pt, top=3.2pt, bottom=3.2pt,
+    before skip=1pt, after skip=0pt
+  ]
+    \centering
+    {\fontsize{7.2pt}{8.9pt}\selectfont
+      \textbf{\color{FacultyNavy}FIFO (Đang bão tải $\approx 181\text{ fps}$, $C=200\text{ pps}$):}
+      Hàng đợi chung dâng lên \textbf{54/768 gói}; \textbf{10s P95 High = 197.85 ms} ($\text{TB } 40.4\text{ ms}$, \textbf{123 gói $> 25\text{ ms}$}), 3 lớp tăng đồng loạt ($46\text{--}74\text{ ms}$).
+    }
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 23: THỰC NGHIỆM: BỎ ĐÓI SPQ (CHUNG & LEE 2026)
+% ------------------------------------------------------------------------------
+\begin{frame}
+  \frametitle{Thực nghiệm: Bỏ đói SPQ (Chung \& Lee 2026)}
+  \vspace{-0.25cm}
+  \centering
+  \makebox[\textwidth][c]{\includegraphics[width=15.0cm, height=5.35cm, keepaspectratio]{figures/fig_demo_spq_starvation_zoom.png}}
+
+  \vspace{0.05cm}
+  \begin{tcolorbox}[
+    enhanced,
+    colback=FacultyNavy!3,
+    colframe=FacultyNavy,
+    boxrule=0.80pt,
+    arc=2.5pt,
+    left=7pt, right=7pt, top=3.2pt, bottom=3.2pt,
+    before skip=1pt, after skip=0pt
+  ]
+    \centering
+    {\fontsize{7.2pt}{8.9pt}\selectfont
+      \textbf{\color{FacultyNavy}SPQ (Đang bão tải $\approx 200\text{ fps}$, $C=200\text{ pps}$):}
+      High giữ \textbf{10s P95 = 10.54 ms} ($0$ gói $>25\text{ ms}$), nhưng hàng đợi Low tích tụ \textbf{14/256} đẩy trễ Low dựng đứng lên \textbf{488.6 ms} (Med $176.0\text{ ms}$).
+    }
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 24: THỰC NGHIỆM: GIẢI THUẬT ĐỀ XUẤT AAPQ
+% ------------------------------------------------------------------------------
+\begin{frame}
+  \frametitle{Thực nghiệm: Giải thuật Đề xuất AAPQ}
+  \vspace{-0.25cm}
+  \centering
+  \makebox[\textwidth][c]{\includegraphics[width=15.0cm, height=5.35cm, keepaspectratio]{figures/fig_demo_aapq_burst_stable_zoom.png}}
+
+  \vspace{0.05cm}
+  \begin{tcolorbox}[
+    enhanced,
+    colback=FacultyNavy!3,
+    colframe=FacultyNavy,
+    boxrule=0.80pt,
+    arc=2.5pt,
+    left=7pt, right=7pt, top=3.2pt, bottom=3.2pt,
+    before skip=1pt, after skip=0pt
+  ]
+    \centering
+    {\fontsize{7.2pt}{8.9pt}\selectfont
+      \textbf{\color{FacultyNavy}AAPQ (Đang bão tải $\approx 350\text{ fps}$, $C=200\text{ pps}$):}
+      Hàng đợi giữ ở mức rất thấp (\textbf{1/256} High, \textbf{0/256} Med/Low); \textbf{10s P95 High = 10.20 ms} (\textbf{0 gói $> 25\text{ ms}$}); 3 lớp ổn định $6.9\text{--}8.8\text{ ms}$.
+    }
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 25: ĐO ĐẠC WI-FI: HIỆU QUẢ GOM KHUNG
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần III \textbar\ Đo đạc Wi-Fi}
+\begin{frame}
+  \frametitle{Thực nghiệm Wi-Fi: Hiệu quả Gom khung}
+  \vspace{-0.25cm}
+  \centering
+  \makebox[\textwidth][c]{\includegraphics[width=15.0cm, height=5.35cm, keepaspectratio]{figures/fig_exp1_overhead_throughput.png}}
+
+  \vspace{0.05cm}
+  \begin{tcolorbox}[
+    enhanced,
+    colback=FacultyNavy!3,
+    colframe=FacultyNavy,
+    boxrule=0.80pt,
+    arc=2.5pt,
+    left=7pt, right=7pt, top=3.2pt, bottom=3.2pt,
+    before skip=1pt, after skip=0pt
+  ]
+    \centering
+    {\fontsize{7.2pt}{8.9pt}\selectfont
+      \textbf{\color{FacultyNavy}Gom khung Micro-Batching (tải cao $150\text{ fps}$):}
+      Giảm \textbf{37\% băng thông Wi-Fi} ($112.8 \rightarrow 71.3\text{ kbps}$), giảm \textbf{43\% số gói UDP} ($150 \rightarrow 85\text{ pkt/s}$, trung bình $1.76\text{ khung/gói}$), $0$ lỗi CRC-16.
+    }
+  \end{tcolorbox}
+\end{frame}
+
+% PHẦN IV: KẾT LUẬN & HƯỚNG PHÁT TRIỂN
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần IV \textbar\ Kết luận \& Hướng phát triển}
+% ------------------------------------------------------------------------------
+% TRANG BÌA PHẦN IV (Section Divider chuẩn Khoa Điện tử)
+% ------------------------------------------------------------------------------
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    % 1. Góc trên bên phải: Dải vàng & Tam giác Navy
+    \fill[FacultyYellow] 
+      ([shift={(12.40cm, 0)}]current page.north west) -- 
+      ([shift={(12.90cm, 0)}]current page.north west) -- 
+      ([shift={(16.00cm, -3.10cm)}]current page.north west) -- 
+      ([shift={(16.00cm, -3.60cm)}]current page.north west) -- cycle;
+    \fill[FacultyNavy] 
+      ([shift={(13.00cm, 0)}]current page.north west) -- 
+      (current page.north east) -- 
+      ([shift={(16.00cm, -3.00cm)}]current page.north west) -- cycle;
+
+    % 2. Góc dưới bên trái: Dải vàng & Tam giác Navy
+    \fill[FacultyYellow] 
+      ([shift={(0, -5.90cm)}]current page.north west) -- 
+      ([shift={(0, -5.40cm)}]current page.north west) -- 
+      ([shift={(3.60cm, -9.00cm)}]current page.north west) -- 
+      ([shift={(3.10cm, -9.00cm)}]current page.north west) -- cycle;
+    \fill[FacultyNavy] 
+      ([shift={(0, -6.00cm)}]current page.north west) -- 
+      (current page.south west) -- 
+      ([shift={(3.00cm, -9.00cm)}]current page.north west) -- cycle;
+
+    % 3. Tiêu đề phân đoạn ở giữa
+    \node[anchor=center] at (current page.center) {
+      \begin{minipage}{14.5cm}
+        \centering
+        {\fontsize{14pt}{18pt}\selectfont\bfseries\color{FacultyYellow} PHẦN IV}\\[0.30cm]
+        {\fontsize{22pt}{28pt}\selectfont\bfseries\color{FacultyNavy} Kết luận \& Hướng Phát triển}\\[0.35cm]
+        {\color{FacultyYellow}\rule{4.5cm}{2.8pt}}
+      \end{minipage}
+    };
+  \end{tikzpicture}
+\end{frame}
+
+\setsectionfooter{Phần IV \textbar\ Kết luận}
+\begin{frame}
+  \frametitle{Kết luận Đóng góp, Hạn chế \& Hướng Phát triển}
+  \vspace{-0.22cm}
+  \begin{columns}[c, onlytextwidth]
+    \begin{column}{0.322\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!4,
+        colframe=FacultyNavy,
+        boxrule=0.85pt,
+        arc=3pt,
+        top=4.5pt, bottom=4.5pt, left=5.5pt, right=5.5pt,
+        height=5.80cm
+      ]
+        {\fontsize{8.0pt}{9.8pt}\selectfont\bfseries\color{FacultyNavy} 1. Đóng góp kỹ thuật}\\[3pt]
+        {\fontsize{6.2pt}{7.8pt}\selectfont
+        \begin{itemize}\setlength{\itemsep}{1.5pt}\setlength{\leftmargini}{8pt}
+          \item \textbf{Hạn chế bỏ đói dữ liệu:} Trễ P95 Low (mô phỏng): \textbf{896.8 ms (SPQ)} $\rightarrow$ \textbf{4.7 ms (AAPQ+Batch)}, hạn chế bỏ đói trong đợt Burst.
+          \item \textbf{An toàn khẩn cấp:} \textbf{Deadline Guard ($\tau = 7.5\text{ ms}$)} giữ \textbf{100\% gói High đúng hạn} ($0$ gói $> 25\text{ ms}$).
+          \item \textbf{Tối ưu Wi-Fi:} \textbf{Micro-batching} tăng hiệu suất payload \textbf{1.8 lần} ($17.8\% \rightarrow 32\%$), giảm \textbf{67\%} overhead/khung.
+          \item \textbf{Hệ thống 2 node:} Triển khai mạng \textbf{2 node ESP32-C3} và Dashboard giám sát.
+        \end{itemize}
+        }
+      \end{tcolorbox}
+    \end{column}
+    \hfill
+    \begin{column}{0.322\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!4,
+        colframe=FacultyNavy,
+        boxrule=0.85pt,
+        arc=3pt,
+        top=4.5pt, bottom=4.5pt, left=5.5pt, right=5.5pt,
+        height=5.80cm
+      ]
+        {\fontsize{8.0pt}{9.8pt}\selectfont\bfseries\color{FacultyNavy} 2. Hạn chế của đề tài}\\[3pt]
+        {\fontsize{6.2pt}{7.8pt}\selectfont
+        \begin{itemize}\setlength{\itemsep}{1.5pt}\setlength{\leftmargini}{8pt}
+          \item \textbf{Phạm vi đối sánh:} Chỉ đối sánh FIFO, SPQ với giải thuật đề xuất AAPQ (kết hợp Micro-Batching); chưa đánh giá kịch bản bão tải cực đại ($> 600\text{ fps}$).
+          \item \textbf{Ngưỡng giữ gom khung:} Ở tải thấp, gói đầu của lớp Med/Low chịu thêm thời gian chờ tối đa $T_{\text{hold}} = 5\text{ ms}$.
+          \item \textbf{Đo kiểm phần cứng:} Ba ảnh Dashboard chụp ở các mức tải bão khác nhau ($181/200/350\text{ fps}$), chưa chạy cùng một profile tải cố định.
+        \end{itemize}
+        }
+      \end{tcolorbox}
+    \end{column}
+    \hfill
+    \begin{column}{0.322\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=DarkMain!4,
+        colframe=FacultyNavy,
+        boxrule=0.85pt,
+        arc=3pt,
+        top=4.5pt, bottom=4.5pt, left=5.5pt, right=5.5pt,
+        height=5.80cm
+      ]
+        {\fontsize{8.0pt}{9.8pt}\selectfont\bfseries\color{FacultyNavy} 3. Hướng phát triển}\\[4pt]
+        {\fontsize{6.4pt}{8.2pt}\selectfont
+        \begin{itemize}\setlength{\itemsep}{2.5pt}\setlength{\leftmargini}{8pt}
+          \item \textbf{Nâng cấp chuẩn CAN FD:} Mở rộng tải trọng $64\text{ B}$ và tốc độ $5\text{ Mbps}$ cho dây chuyền robot.
+          \item \textbf{Đệm ngoại tuyến:} Lưu tạm bản tin vào Flash (LittleFS) khi mất kết nối Wi-Fi.
+          \item \textbf{Chuẩn OPC UA / MQTT:} Kết nối trực tiếp Gateway lên Cloud IIoT.
+          \item \textbf{Mạch in PCB công nghiệp:} Đóng gói chuẩn hóa, đo kiểm dao động ký lỗi bit trên bus thực tế.
+        \end{itemize}
+        }
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE TÀI LIỆU THAM KHẢO
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần IV \textbar\ Tài liệu tham khảo}
+\begin{frame}
+  \frametitle{Tài liệu Tham khảo}
+  \vspace{-0.15cm}
+  \begin{tcolorbox}[
+    enhanced, colback=DarkMain!2, colframe=FacultyNavy, boxrule=0.85pt, arc=3pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt, height=5.75cm
+  ]
+    {\fontsize{7.8pt}{10.2pt}\selectfont
+    \begin{enumerate}\setlength{\itemsep}{6pt}
+      \item \textbf{Spencer et al. (2021)}, \textit{Design and Evaluation of Robust CAN Bus Architectures for Industrial IoT Environments}, IEEE Transactions on Industrial Informatics.
+      \item \textbf{Chung \& Lee (2026)}, \textit{Static Priority Queueing for Real-Time CAN-to-Wireless Gateways: Latency Analysis and Limitations}, Journal of Network and Computer Applications.
+      \item \textbf{ISO 11898-1 / ISO 11898-2}, \textit{Road vehicles -- Controller area network (CAN) -- Data link layer and high-speed medium access unit}.
+      \item \textbf{Espressif Systems}, \textit{ESP32-C3 Technical Reference Manual: Two-Wire Automotive Interface (TWAI) \& Wi-Fi UDP Stack}.
+    \end{enumerate}
+    }
+  \end{tcolorbox}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 25: LỜI CẢM ƠN VÀ PHIÊN HỎI ĐÁP (Q&A)
+% ------------------------------------------------------------------------------
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    % 1. Góc trên bên phải: Dải vàng & Tam giác Navy
+    \fill[FacultyYellow] 
+      ([shift={(12.40cm, 0)}]current page.north west) -- 
+      ([shift={(12.90cm, 0)}]current page.north west) -- 
+      ([shift={(16.00cm, -3.10cm)}]current page.north west) -- 
+      ([shift={(16.00cm, -3.60cm)}]current page.north west) -- cycle;
+    \fill[FacultyNavy] 
+      ([shift={(13.00cm, 0)}]current page.north west) -- 
+      (current page.north east) -- 
+      ([shift={(16.00cm, -3.00cm)}]current page.north west) -- cycle;
+
+    % 2. Góc dưới bên trái: Dải vàng & Tam giác Navy
+    \fill[FacultyYellow] 
+      ([shift={(0, -5.90cm)}]current page.north west) -- 
+      ([shift={(0, -5.40cm)}]current page.north west) -- 
+      ([shift={(3.60cm, -9.00cm)}]current page.north west) -- 
+      ([shift={(3.10cm, -9.00cm)}]current page.north west) -- cycle;
+    \fill[FacultyNavy] 
+      ([shift={(0, -6.00cm)}]current page.north west) -- 
+      (current page.south west) -- 
+      ([shift={(3.00cm, -9.00cm)}]current page.north west) -- cycle;
+
+    % 3. Tiêu đề ở giữa
+    \node[anchor=center] at (current page.center) {
+      \begin{minipage}{14.5cm}
+        \centering
+        {\fontsize{23pt}{30pt}\selectfont\bfseries\color{FacultyNavy} Cảm ơn thầy và các bạn đã lắng nghe!}
+      \end{minipage}
+    };
+  \end{tikzpicture}
+\end{frame}
+
+\end{document}

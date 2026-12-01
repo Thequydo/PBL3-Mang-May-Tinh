@@ -1,0 +1,253 @@
+{
+  "udp_socket_verification": {
+    "frames_sent": 300,
+    "frames_verified_crc": 300,
+    "pdr_percent": 100.0,
+    "datagrams_sent": 150,
+    "loopback_rtt_mean_ms": 0.078
+  },
+  "exp1_steady_load": [
+    {
+      "target_fps": 20,
+      "actual_rx_fps": 20.0,
+      "pdr_pct": 100.0,
+      "app_throughput_kbps": 5.12,
+      "wire_kbps_single": 15.04,
+      "wire_kbps_batch": 15.04,
+      "udp_rate_single": 20.0,
+      "udp_rate_batch": 20.0,
+      "overhead_single_pct": 91.5,
+      "overhead_batch_pct": 91.5,
+      "mean_e2e_ms": 4.28,
+      "can_arbitrations": 0
+    },
+    {
+      "target_fps": 50,
+      "actual_rx_fps": 50.0,
+      "pdr_pct": 100.0,
+      "app_throughput_kbps": 12.8,
+      "wire_kbps_single": 37.6,
+      "wire_kbps_batch": 28.26,
+      "udp_rate_single": 50.0,
+      "udp_rate_batch": 35.4,
+      "overhead_single_pct": 91.5,
+      "overhead_batch_pct": 88.7,
+      "mean_e2e_ms": 4.5,
+      "can_arbitrations": 0
+    },
+    {
+      "target_fps": 100,
+      "actual_rx_fps": 100.0,
+      "pdr_pct": 100.0,
+      "app_throughput_kbps": 25.6,
+      "wire_kbps_single": 75.2,
+      "wire_kbps_batch": 59.49,
+      "udp_rate_single": 100.0,
+      "udp_rate_batch": 75.5,
+      "overhead_single_pct": 91.5,
+      "overhead_batch_pct": 89.2,
+      "mean_e2e_ms": 4.57,
+      "can_arbitrations": 0
+    },
+    {
+      "target_fps": 150,
+      "actual_rx_fps": 150.0,
+      "pdr_pct": 100.0,
+      "app_throughput_kbps": 38.4,
+      "wire_kbps_single": 112.8,
+      "wire_kbps_batch": 71.3,
+      "udp_rate_single": 150.0,
+      "udp_rate_batch": 85.2,
+      "overhead_single_pct": 91.5,
+      "overhead_batch_pct": 86.5,
+      "mean_e2e_ms": 5.7,
+      "can_arbitrations": 0
+    }
+  ],
+  "exp2_burst_10runs": {
+    "FIFO": {
+      "high_burst_mean": {
+        "mean": 59.88,
+        "std": 2.48
+      },
+      "high_burst_p95": {
+        "mean": 107.62,
+        "std": 2.69
+      },
+      "high_burst_max": {
+        "mean": 114.47,
+        "std": 3.49
+      },
+      "high_r25_pct": {
+        "mean": 83.41,
+        "std": 2.01
+      },
+      "med_wait_mean": {
+        "mean": 61.23,
+        "std": 3.22
+      },
+      "med_wait_p95": {
+        "mean": 107.48,
+        "std": 3.87
+      },
+      "med_wait_max": {
+        "mean": 113.52,
+        "std": 3.56
+      },
+      "low_wait_mean": {
+        "mean": 60.16,
+        "std": 2.41
+      },
+      "low_wait_p95": {
+        "mean": 107.51,
+        "std": 2.19
+      },
+      "low_wait_max": {
+        "mean": 108.14,
+        "std": 2.27
+      },
+      "filtered_out": {
+        "mean": 450.0,
+        "std": 0.0
+      }
+    },
+    "SPQ": {
+      "high_burst_mean": {
+        "mean": 3.71,
+        "std": 0.27
+      },
+      "high_burst_p95": {
+        "mean": 7.56,
+        "std": 0.94
+      },
+      "high_burst_max": {
+        "mean": 9.54,
+        "std": 1.55
+      },
+      "high_r25_pct": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "med_wait_mean": {
+        "mean": 111.05,
+        "std": 8.65
+      },
+      "med_wait_p95": {
+        "mean": 195.03,
+        "std": 8.39
+      },
+      "med_wait_max": {
+        "mean": 206.75,
+        "std": 9.66
+      },
+      "low_wait_mean": {
+        "mean": 531.48,
+        "std": 23.01
+      },
+      "low_wait_p95": {
+        "mean": 896.77,
+        "std": 28.83
+      },
+      "low_wait_max": {
+        "mean": 903.67,
+        "std": 22.89
+      },
+      "filtered_out": {
+        "mean": 450.0,
+        "std": 0.0
+      }
+    },
+    "AAPQ": {
+      "high_burst_mean": {
+        "mean": 9.42,
+        "std": 0.3
+      },
+      "high_burst_p95": {
+        "mean": 15.58,
+        "std": 0.51
+      },
+      "high_burst_max": {
+        "mean": 18.09,
+        "std": 1.16
+      },
+      "high_r25_pct": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "med_wait_mean": {
+        "mean": 207.91,
+        "std": 10.78
+      },
+      "med_wait_p95": {
+        "mean": 356.14,
+        "std": 14.84
+      },
+      "med_wait_max": {
+        "mean": 373.23,
+        "std": 11.29
+      },
+      "low_wait_mean": {
+        "mean": 159.61,
+        "std": 6.01
+      },
+      "low_wait_p95": {
+        "mean": 257.9,
+        "std": 6.11
+      },
+      "low_wait_max": {
+        "mean": 261.33,
+        "std": 7.05
+      },
+      "filtered_out": {
+        "mean": 450.0,
+        "std": 0.0
+      }
+    },
+    "AAPQ_BATCH": {
+      "high_burst_mean": {
+        "mean": 2.43,
+        "std": 0.11
+      },
+      "high_burst_p95": {
+        "mean": 4.71,
+        "std": 0.04
+      },
+      "high_burst_max": {
+        "mean": 4.99,
+        "std": 0.01
+      },
+      "high_r25_pct": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "med_wait_mean": {
+        "mean": 2.8,
+        "std": 0.5
+      },
+      "med_wait_p95": {
+        "mean": 4.82,
+        "std": 1.17
+      },
+      "med_wait_max": {
+        "mean": 5.72,
+        "std": 1.97
+      },
+      "low_wait_mean": {
+        "mean": 2.46,
+        "std": 0.17
+      },
+      "low_wait_p95": {
+        "mean": 4.67,
+        "std": 0.21
+      },
+      "low_wait_max": {
+        "mean": 4.93,
+        "std": 0.09
+      },
+      "filtered_out": {
+        "mean": 450.0,
+        "std": 0.0
+      }
+    }
+  }
+}

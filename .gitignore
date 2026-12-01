@@ -1,0 +1,25 @@
+# LaTeX build artifacts
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.vrb
+
+# Python
+__pycache__/
+*.pyc
+
+# Office temporary lock files
+~$*
+
+# Temporary slide verification screenshots
+slides/check_*.png
+slides/verify_*.png
+slides/split_check_*.png
+slides/test_page_*.png
+slides/test_debug.pdf

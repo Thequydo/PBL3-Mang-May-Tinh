@@ -1,0 +1,219 @@
+% !TeX program = xelatex
+% !TeX encoding = utf-8
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+% ==============================================================================
+% Cấu hình Font và Ngôn ngữ (Segoe UI & Consolas)
+% ==============================================================================
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+\setsansfont{Segoe UI}[
+  BoldFont = {Segoe UI Bold},
+  ItalicFont = {Segoe UI Italic},
+  BoldItalicFont = {Segoe UI Bold Italic}
+]
+\setmonofont[Scale=0.90]{Consolas}[
+  BoldFont = {Consolas Bold},
+  ItalicFont = {Consolas Italic},
+  BoldItalicFont = {Consolas Bold Italic}
+]
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{colortbl}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{fancyvrb}
+\usepackage[many]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, patterns, shapes.geometric}
+
+\graphicspath{{figures/}{./}}
+
+% ==============================================================================
+% Bảng màu & Giao diện chuẩn Khoa Điện tử (ĐHBK - ĐHĐN) theo template bài giảng
+% ==============================================================================
+\definecolor{FacultyNavy}{RGB}{0, 0, 76}        % Xanh Navy chuẩn slide Khoa (#00004C)
+\definecolor{FacultyYellow}{RGB}{255, 191, 0}    % Vàng chuẩn slide Khoa (#FFBF00)
+\definecolor{DarkMain}{RGB}{20, 20, 20}         % Màu viền khối chính & tiêu đề mục
+\definecolor{NavyDark}{RGB}{0, 0, 76}           % Đồng bộ Navy chuẩn
+\definecolor{TealAccent}{RGB}{255, 191, 0}      % Điểm nhấn vàng chuẩn
+\definecolor{BoxMain}{RGB}{225, 228, 233}       % Màu khối sơ đồ TikZ
+\definecolor{BoxSub}{RGB}{246, 247, 249}        % Màu khối sơ đồ phụ
+\definecolor{CodeBg}{RGB}{247, 248, 250}        % Màu nền khối mã nguồn
+\definecolor{TextDark}{RGB}{20, 20, 20}         % Màu chữ nội dung
+\definecolor{TextMuted}{RGB}{100, 102, 108}     % Màu chú thích / thứ cấp
+\definecolor{GreenMain}{RGB}{16, 130, 60}       % Xanh lá điểm nhấn thành công
+\definecolor{DarkRed}{RGB}{180, 20, 20}         % Đỏ cảnh báo / vi phạm deadline
+
+% ==============================================================================
+% Cấu hình giao diện Beamer
+% ==============================================================================
+\useinnertheme{default}
+\useoutertheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.85cm, text margin right=0.85cm}
+
+% Không sử dụng footline ở đáy (số trang được tích hợp trực tiếp trên Header Widget)
+\setbeamertemplate{footline}{}
+\newcommand{\setsectionfooter}[1]{} % Tương thích ngược
+
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=TextDark}
+\setbeamercolor{itemize item}{fg=DarkMain}
+\setbeamercolor{itemize subitem}{fg=TextMuted}
+
+% Định dạng dấu đầu dòng hình vuông đen chuẩn slide Khoa
+\setbeamertemplate{itemize item}{\raisebox{0.14ex}{\color{DarkMain}\rule{1.0ex}{1.0ex}}}
+\setbeamertemplate{itemize subitem}{\raisebox{0.18ex}{\color{TextMuted}\rule{0.8ex}{0.8ex}}}
+\setbeamertemplate{enumerate item}{\textbf{\color{DarkMain}\insertenumlabel.}}
+
+% ==============================================================================
+% Header Widget chuẩn Khoa Điện tử (ĐHBK ĐHĐN)
+% ==============================================================================
+\setbeamertemplate{frametitle}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    % 1. Logo Khoa & Tên Khoa (Sát lề trái 0.30cm, dòng chữ liền khối không cách khoảng)
+    \node[anchor=west, inner sep=0pt] at ([shift={(0.30cm, -0.53cm)}]current page.north west) {
+      \includegraphics[height=0.68cm, keepaspectratio]{figures/logo_khoa.jpg}
+    };
+    \node[anchor=west, inner sep=0pt] at ([shift={(1.08cm, -0.53cm)}]current page.north west) {
+      \begin{minipage}{2.35cm}
+        \fontsize{5.2pt}{6.2pt}\selectfont\bfseries\color{FacultyNavy}
+        KHOA ĐIỆN TỬ VÀ\\[1.0pt]
+        TRÍ TUỆ NHÂN TẠO
+      \end{minipage}
+    };
+
+    % 2. Dải xiên màu vàng (góc nghiêng tiến về trước chuẩn slide Khoa)
+    \fill[FacultyYellow] 
+      ([shift={(3.75cm, 0)}]current page.north west) -- 
+      ([shift={(4.35cm, 0)}]current page.north west) -- 
+      ([shift={(3.90cm, -1.06cm)}]current page.north west) -- 
+      ([shift={(3.30cm, -1.06cm)}]current page.north west) -- cycle;
+      
+    % 3. Khối chữ nhật vát xanh Navy
+    \fill[FacultyNavy] 
+      ([shift={(4.35cm, 0)}]current page.north west) -- 
+      (current page.north east) -- 
+      ([shift={(0, -1.06cm)}]current page.north east) -- 
+      ([shift={(3.90cm, -1.06cm)}]current page.north west) -- cycle;
+      
+    % 4. Tiêu đề slide (vừa vặn, không đè lên dải vàng và không đè lên số trang)
+    \node[anchor=west, text=white, font=\fontsize{11.5pt}{13.5pt}\selectfont\bfseries, text width=10.2cm, align=left] 
+      at ([shift={(4.60cm, -0.53cm)}]current page.north west) {
+      \insertframetitle
+    };
+    
+    % 5. Số trang màu vàng 2 chữ số nổi bật
+    \node[anchor=east, text=FacultyYellow, font=\fontsize{14pt}{16pt}\selectfont\bfseries] 
+      at ([shift={(-0.45cm, -0.53cm)}]current page.north east) {
+      \ifnum\insertframenumber<10 0\fi\insertframenumber
+    };
+  \end{tikzpicture}%
+  \vspace{0.40cm}%
+}
+
+% ==============================================================================
+% Định dạng các khối Card và Sơ đồ TikZ
+% ==============================================================================
+\newcommand{\code}[1]{\leavevmode{\ttfamily\color{DarkMain}#1}}
+
+\tikzset{
+  >=Stealth,
+  diagbox/.style={
+    rectangle,
+    rounded corners=2.2pt,
+    draw=DarkMain,
+    line width=0.9pt,
+    fill=BoxMain,
+    minimum height=0.80cm,
+    align=center,
+    font=\small\bfseries,
+    text=TextDark
+  },
+  subbox/.style={
+    rectangle,
+    rounded corners=2.2pt,
+    draw=DarkMain,
+    line width=0.9pt,
+    fill=BoxSub,
+    minimum height=0.80cm,
+    align=center,
+    font=\small,
+    text=TextDark
+  },
+  flowarrow/.style={
+    -{Stealth[length=2.3mm, width=1.7mm]},
+    draw=DarkMain,
+    line width=0.95pt
+  }
+}
+
+% ==============================================================================
+% BẮT ĐẦU TÀI LIỆU
+% ==============================================================================
+\begin{document}
+% TRANG BÌA PHẦN III (Section Divider chuẩn Khoa Điện tử)
+% ------------------------------------------------------------------------------
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    % 1. Góc trên bên phải: Dải vàng & Tam giác Navy
+    \fill[FacultyYellow] 
+      ([shift={(12.40cm, 0)}]current page.north west) -- 
+      ([shift={(12.90cm, 0)}]current page.north west) -- 
+      ([shift={(16.00cm, -3.10cm)}]current page.north west) -- 
+      ([shift={(16.00cm, -3.60cm)}]current page.north west) -- cycle;
+    \fill[FacultyNavy] 
+      ([shift={(13.00cm, 0)}]current page.north west) -- 
+      (current page.north east) -- 
+      ([shift={(16.00cm, -3.00cm)}]current page.north west) -- cycle;
+
+    % 2. Góc dưới bên trái: Dải vàng & Tam giác Navy
+    \fill[FacultyYellow] 
+      ([shift={(0, -5.90cm)}]current page.north west) -- 
+      ([shift={(0, -5.40cm)}]current page.north west) -- 
+      ([shift={(3.60cm, -9.00cm)}]current page.north west) -- 
+      ([shift={(3.10cm, -9.00cm)}]current page.north west) -- cycle;
+    \fill[FacultyNavy] 
+      ([shift={(0, -6.00cm)}]current page.north west) -- 
+      (current page.south west) -- 
+      ([shift={(3.00cm, -9.00cm)}]current page.north west) -- cycle;
+
+    % 3. Tiêu đề phân đoạn ở giữa
+    \node[anchor=center] at (current page.center) {
+      \begin{minipage}{14.5cm}
+        \centering
+        {\fontsize{14pt}{18pt}\selectfont\bfseries\color{FacultyYellow} PHẦN III}\\[0.30cm]
+        {\fontsize{22pt}{28pt}\selectfont\bfseries\color{FacultyNavy} Triển khai Thực nghiệm \& Đánh giá}\\[0.35cm]
+        {\color{FacultyYellow}\rule{4.5cm}{2.8pt}}
+      \end{minipage}
+    };
+  \end{tikzpicture}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 13: KẾ QUẢ MÔ PHỎNG: BẢN TIN KHẨN (ĐỢT BURST)
+% ------------------------------------------------------------------------------
+\setsectionfooter{Phần III \textbar\ Mô phỏng thuật toán}
+\begin{frame}
+  \frametitle{Mô phỏng: Bản tin Khẩn trong đợt Burst}
+  \vspace{-0.22cm}
+  \centering
+  \includegraphics[width=0.94\textwidth, height=5.80cm, keepaspectratio]{figures/fig_exp2_high_burst_bar.png}
+
+  \vspace{0.08cm}
+  \resizebox{0.94\textwidth}{!}{%
+    \textbf{\color{FacultyNavy}Tải bùng phát (Burst 225--254 fps, ngưỡng an toàn 25 ms):} \textit{FIFO vọt đỉnh 107.6--275.6 ms (nghẽn HOL)}%
+    \quad\tikz[baseline=-0.55ex]\draw[-{Stealth[length=3.5pt,width=3pt]}, FacultyNavy, line width=0.85pt] (0,0) -- (0.35,0);\quad
+    \textbf{\color{DarkRed}SPQ trễ Low vọt lên 600--896 ms (bỏ đói)}%
+    \quad\tikz[baseline=-0.55ex]\draw[-{Stealth[length=3.5pt,width=3pt]}, FacultyNavy, line width=0.85pt] (0,0) -- (0.35,0);\quad
+    \textbf{\color{DarkMain}AAPQ bảo vệ High an toàn 4.7--6.2 ms (< 25 ms)}%
+  }
+\end{frame}
+
+% ------------------------------------------------------------------------------
+
+\end{document}
