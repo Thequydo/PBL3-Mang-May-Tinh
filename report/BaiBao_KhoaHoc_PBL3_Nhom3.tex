@@ -41,10 +41,10 @@
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 
-\definecolor{Navy}{RGB}{0,0,76}
-\definecolor{Slate}{RGB}{70,85,110}
-\definecolor{DarkText}{RGB}{25,25,25}
-\definecolor{MutedText}{RGB}{95,95,95}
+\definecolor{Navy}{RGB}{0,0,0}
+\definecolor{Slate}{RGB}{0,0,0}
+\definecolor{DarkText}{RGB}{0,0,0}
+\definecolor{MutedText}{RGB}{0,0,0}
 \definecolor{AccentGold}{RGB}{210,150,0}
 \definecolor{SafeGreen}{RGB}{16,125,60}
 \definecolor{WarnRed}{RGB}{175,25,25}
@@ -319,22 +319,22 @@ Trong giả định $w_{\text{Med}}, w_{\text{High}} \approx 0$ (khung Med/High 
     \draw[->, >=Stealth, DarkText, line width=0.75pt] (0,0) -- (0,158) node[above] {$S_k$};
 
     \node[left] at (0,15) {$15$};
-    \node[left, color=AccentGold] at (0,50) {$50$};
-    \node[left, color=WarnRed] at (0,120) {$120$};
+    \node[left, color=black] at (0,50) {$50$};
+    \node[left, color=black] at (0,120) {$120$};
     \node[below] at (0,0) {$0$};
     \node[below] at (24.1,0) {$24{,}1$};
     \node[below] at (72.4,0) {$72{,}4$};
 
-    \draw[WarnRed, line width=1.1pt] (0,120) -- (88,120) node[right] {$P_{\text{High}}^{\text{base}}$};
-    \draw[AccentGold, line width=1.1pt] (0,50) -- (88,50) node[right] {$P_{\text{Med}}^{\text{base}}$};
+    \draw[WarnRed, line width=1.1pt] (0,120) -- (88,120) node[right, color=black] {$P_{\text{High}}^{\text{base}}$};
+    \draw[AccentGold, line width=1.1pt] (0,50) -- (88,50) node[right, color=black] {$P_{\text{Med}}^{\text{base}}$};
     \draw[AccentGold!80!black, dashed, line width=0.8pt] (0,50) -- (88,129.2);
-    \node[above, color=AccentGold!80!black, font=\fontsize{6.2pt}{7pt}\selectfont] at (44,92) {$S_{\text{Med}}(w)$};
+    \node[above, color=black, font=\fontsize{6.2pt}{7pt}\selectfont] at (44,92) {$S_{\text{Med}}(w)$};
 
-    \draw[SafeGreen, line width=1.4pt] (0,15) -- (88,142.6) node[right, font=\bfseries] {$S_{\text{Low}}$};
+    \draw[SafeGreen, line width=1.4pt] (0,15) -- (88,142.6) node[right, font=\bfseries, color=black] {$S_{\text{Low}}$};
     \fill[AccentGold] (24.1,50) circle (2.3pt);
-    \node[above left, font=\fontsize{6.0pt}{7pt}\selectfont] at (25,53) {Vượt Med};
+    \node[above left, font=\fontsize{6.0pt}{7pt}\selectfont, color=black] at (25,53) {Vượt Med};
     \fill[WarnRed] (72.4,120) circle (2.3pt);
-    \node[above left, color=WarnRed, font=\fontsize{6.0pt}{7pt}\selectfont] at (71,123) {Vượt High};
+    \node[above left, color=black, font=\fontsize{6.0pt}{7pt}\selectfont] at (71,123) {Vượt High};
   \end{tikzpicture}
   \caption{Điểm giao ưu tiên lý thuyết $S_{\text{Low}}(w)$ với $P_{\text{Med}}^{\text{base}}$ ($24{,}1\text{ ms}$) và $P_{\text{High}}^{\text{base}}$ ($72{,}4\text{ ms}$).}
   \label{fig:aging_plot}
