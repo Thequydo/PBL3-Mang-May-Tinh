@@ -11,14 +11,14 @@
 \usepackage{geometry}
 \geometry{
   a4paper,
-  left=1.80cm,
-  right=1.80cm,
-  top=2.00cm,
-  bottom=2.05cm,
+  left=1.85cm,
+  right=1.85cm,
+  top=2.05cm,
+  bottom=2.10cm,
   columnsep=0.65cm
 }
-\linespread{1.16}
-\setlength{\parskip}{5.2pt}
+\linespread{1.24}
+\setlength{\parskip}{6.5pt}
 \setlength{\parindent}{1.1em}
 
 \usepackage{amsmath,amssymb,amsfonts}
@@ -106,7 +106,7 @@
     left=8pt, right=8pt, top=5pt, bottom=5pt
   ]
     \fontsize{8.7pt}{11.8pt}\selectfont
-    \textbf{\color{Navy}Tóm tắt---}Khi kết nối mạng điều khiển cục bộ CAN (\textit{Controller Area Network}, $500\text{ kbps}$) lên hạ tầng Wi-Fi/UDP qua Gateway nhúng ESP32-C3, tốc độ chuyển tiếp giới hạn tại khe phát $5\text{ ms}$ ($200\text{ khe/s}$) dễ gây nghẽn hàng đợi trong các đợt bùng phát lưu lượng (\textit{burst}). Hàng đợi FIFO gây nghẽn đầu hàng làm bản tin khẩn cấp (lớp \textit{High}) trễ vượt ngưỡng $25\text{ ms}$, trong khi hàng đợi ưu tiên tĩnh nghiêm ngặt (SPQ) lại gây bỏ đói đối với các khung giám sát mức trung bình (\textit{Medium}) và thấp (\textit{Low}). Ngoài ra, đóng gói đơn lẻ từng khung CAN ($8\text{ B}$ dữ liệu hữu ích) kèm $28\text{ B}$ header IPv4/UDP, $16\text{ B}$ header ứng dụng, $6\text{ B}$ siêu dữ liệu khung con và $2\text{ B}$ CRC-16 tạo ra datagram IPv4/UDP kích thước $60\text{ B}$ (hiệu suất $13{,}3\%$). Bài báo thiết kế giải thuật lập lịch thích ứng \textbf{AAPQ} (\textit{Adaptive Aging Priority Queueing}) kết hợp ngưỡng kích hoạt \textbf{Deadline Guard} ($7{,}5\text{ ms}$) và gom khung cơ hội \textbf{Micro-Batching} ($K \le 3$ khung/datagram tại mỗi khe $5\text{ ms}$). Trong mô phỏng $10$ lần chạy độc lập (cửa sổ Burst $\approx 250\text{ khung/s}$), AAPQ + Batch giữ thời gian chờ $\text{P95}$ của lớp High ở $4{,}7\text{ ms}$ ($100\%$ đạt ngưỡng $\le 25\text{ ms}$), đồng thời hạ $\text{P95}$ lớp Low từ $896{,}8\text{ ms}$ (SPQ) xuống $4{,}7\text{ ms}$ với tỷ lệ rớt khung $0\%$. Ở tải ổn định $150\text{ khung/s}$, gom khung giảm $36{,}8\%$ ($\approx 37\%$) băng thông tầng vật lý/MAC 802.11 ($112{,}8 \rightarrow 71{,}3\text{ kbps}$). Hệ thống được triển khai trên mạch $2$ node ESP32-C3 ($500\text{ kbps}$) cùng UDP Server và Dashboard thời gian thực, ghi nhận $0$ lỗi CRC-16 và $\text{10s P95}$ ước lượng cho lớp High đạt $10{,}20\text{ ms}$ ($0$ khung vượt $25\text{ ms}$) trong phiên thử nghiệm bão tải $\approx 350\text{ khung/s}$.\par\vspace{3pt}
+    \textbf{\color{Navy}Tóm tắt---}Khi kết nối mạng điều khiển cục bộ CAN (\textit{Controller Area Network}, $500\text{ kbps}$) lên hạ tầng Wi-Fi/UDP qua Gateway nhúng ESP32-C3, tốc độ chuyển tiếp giới hạn tại khe phát $5\text{ ms}$ ($200\text{ khe/s}$) dễ gây nghẽn hàng đợi trong các đợt bùng phát lưu lượng (\textit{burst}). Hàng đợi FIFO gây nghẽn đầu hàng làm bản tin khẩn cấp (lớp \textit{High}) trễ vượt ngưỡng $25\text{ ms}$, trong khi hàng đợi ưu tiên tĩnh nghiêm ngặt (SPQ) lại gây bỏ đói đối với các khung giám sát mức trung bình (\textit{Medium}) và thấp (\textit{Low}). Ngoài ra, đóng gói đơn lẻ từng khung CAN ($8\text{ B}$ dữ liệu hữu ích) kèm $28\text{ B}$ header IPv4/UDP, $16\text{ B}$ header ứng dụng, $6\text{ B}$ siêu dữ liệu khung con và $2\text{ B}$ CRC-16 tạo ra datagram IPv4/UDP kích thước $60\text{ B}$ (hiệu suất $13{,}3\%$). Bài báo thiết kế giải thuật lập lịch thích ứng \textbf{AAPQ} (\textit{Adaptive Aging Priority Queueing}) kết hợp ngưỡng kích hoạt \textbf{Deadline Guard} ($7{,}5\text{ ms}$) và gom khung cơ hội \textbf{Micro-Batching} ($K \le 3$ khung/datagram tại mỗi khe $5\text{ ms}$). Trong mô phỏng $10$ lần chạy độc lập (cửa sổ Burst $225\text{ khung CAN/s}$ sau lọc), phương án kết hợp AAPQ + Batch giữ thời gian chờ $\text{P95}$ của lớp High ở $4{,}7\text{ ms}$ ($100\%$ đạt ngưỡng $\le 25\text{ ms}$), đồng thời hạ $\text{P95}$ lớp Low từ $896{,}8\text{ ms}$ (SPQ) xuống $4{,}7\text{ ms}$ với tỷ lệ rớt khung $0\%$. Ở tải ổn định $150\text{ khung CAN/s}$, gom khung giảm $36{,}8\%$ ($\approx 37\%$) lưu lượng Wi-Fi ước tính ($112{,}8 \rightarrow 71{,}3\text{ kbps}$) với giả định $34\text{ B}$ overhead liên kết trên mỗi datagram. Hệ thống được triển khai trên mạch $2$ node ESP32-C3 ($500\text{ kbps}$) cùng UDP Server và Dashboard thời gian thực, ghi nhận $0$ lỗi CRC-16 và $\text{10s P95}$ ước lượng cho lớp High đạt $10{,}20\text{ ms}$ ($0$ khung vượt $25\text{ ms}$) trong phiên thử nghiệm bão tải $\approx 350\text{ khung CAN/s}$ (đã giải mã tại Server).\par\vspace{3pt}
     \textbf{\color{Navy}Từ khóa---}CAN bus, CAN--IoT Gateway, QoS Scheduling, Micro-Batching, UDP/Wi-Fi.
   \end{tcolorbox}
   \vspace{6pt}
@@ -250,7 +250,7 @@ Bảng~\ref{tab:can_id_plan} quy hoạch không gian 11-bit CAN ID đồng bộ 
   }
 \end{table}
 
-Khi cộng thêm $28\text{ B}$ header IPv4/UDP ($20\text{ B}$ IPv4 $+ 8\text{ B}$ UDP), kích thước một datagram ở tầng IP là $L_{\text{IP}}(K) = 28 + 16 + 14K + 2 = 46 + 14K\text{ B}$, tức lần lượt bằng \textbf{$60\text{ B}$, $74\text{ B}$ và $88\text{ B}$} ứng với $K = 1, 2, 3$ (Hình~\ref{fig:udp_frame}). Với mỗi khung CAN mang đủ $8\text{ B}$ dữ liệu hữu ích, hiệu suất tải hữu ích ở tầng IPv4/UDP tương ứng đạt \textbf{$13{,}3\%$, $21{,}6\%$ và $27{,}3\%$} (tăng $2{,}05\times$ khi $K=3$ so với $K=1$). Nếu tính thêm $34\text{ B}$ mào đầu lớp liên kết vô tuyến IEEE 802.11 MAC/FCS (tổng mạng $62\text{ B}$), kích thước truyền trên đường vô tuyến (\textit{wire bytes}) là $L_{\text{wire}}(K) = 94, 108, 122\text{ B}$ cho $K = 1, 2, 3$.
+Khi cộng thêm $28\text{ B}$ header IPv4/UDP ($20\text{ B}$ IPv4 $+ 8\text{ B}$ UDP), kích thước một datagram ở tầng IP là $L_{\text{IP}}(K) = 28 + 16 + 14K + 2 = 46 + 14K\text{ B}$, tức lần lượt bằng \textbf{$60\text{ B}$, $74\text{ B}$ và $88\text{ B}$} ứng với $K = 1, 2, 3$ (Hình~\ref{fig:udp_frame}). Với mỗi khung CAN mang đủ $8\text{ B}$ dữ liệu hữu ích, hiệu suất tải hữu ích ở tầng IPv4/UDP tương ứng đạt \textbf{$13{,}3\%$, $21{,}6\%$ và $27{,}3\%$} (tăng $2{,}05\times$ khi $K=3$ so với $K=1$). Khi cộng thêm $28\text{ B}$ IPv4/UDP với $34\text{ B}$ overhead liên kết giả định (IEEE 802.11 MAC/FCS), tổng kích thước ước tính trên mỗi datagram là $L_{\text{wire}}(K) = 94, 108, 122\text{ B}$ cho $K = 1, 2, 3$.
 
 \begin{figure}[htbp]
   \centering
@@ -342,7 +342,7 @@ Trong giả định $w_{\text{Med}}, w_{\text{High}} \approx 0$ (khung Med/High 
 
 \subsection{Ngưỡng kích hoạt Deadline Guard và quy tắc phục vụ mỗi khe}
 
-Để tránh việc điểm lão hóa làm trễ bản tin khẩn, AAPQ sử dụng ngưỡng kích hoạt \textbf{Deadline Guard} $\tau_{\text{guard}} = 7{,}5\text{ ms}$. Với giả định tải đến lớp High có thời gian chờ lúc xét khe không vượt quá $\tau_{\text{guard}}$, tối đa $1$ khung High đứng đầu hàng đợi và mỗi khe lấy từ $1$ đến $K_{\max} = 3$ khung, thời gian chờ tại hàng đợi của High bị chặn quanh $\tau_{\text{guard}} + \Delta t = 12{,}5\text{ ms}$ (khi có ít khung High đứng trước), và khi tính $w_{\text{High}} \le 7{,}5\text{ ms}$ ($S_{\text{High}} \le 157{,}5$) trong giả định hàng đợi High được giải phóng tuần tự sau mỗi khe $5\text{ ms}$, ngưỡng chuyển ưu tiên của Low đạt $(157{,}5 - 15)/1{,}45 + 5 \approx 103{,}3\text{ ms}$.
+Để tránh việc điểm lão hóa làm trễ bản tin khẩn, AAPQ sử dụng ngưỡng kích hoạt \textbf{Deadline Guard} $\tau_{\text{guard}} = 7{,}5\text{ ms}$. Như một minh họa theo giả định (chỉ xét $1$ khung High đứng đầu hàng đợi, tải đến lớp High có thời gian chờ lúc xét khe không vượt quá $\tau_{\text{guard}}$ và mỗi khe phục vụ tuần tự), mốc tham chiếu cho High là $\tau_{\text{guard}} + \Delta t = 12{,}5\text{ ms}$, còn điểm chuyển ưu tiên tương ứng của Low so với $S_{\text{High}} \le 157{,}5$ là $(157{,}5 - 15)/1{,}45 + 5 \approx 103{,}3\text{ ms}$. Hai mốc $12{,}5\text{ ms}$ và $103{,}3\text{ ms}$ chỉ đóng vai trò giá trị minh họa theo giả định (không làm chặn trên tuyệt đối khi Guard kích hoạt nhiều khe liên tiếp); hiệu năng thực tế trong điều kiện bão tải đa khung được đánh giá trực tiếp qua mô phỏng $10$ lần chạy ở Mục~V.
 
 \textbf{Quy tắc phục vụ trong một khe $\Delta t = 5\text{ ms}$:} Khi bộ đếm thời gian $5\text{ ms}$ hết hạn, mọi khung đã hoàn tất trên bus CAN đến thời điểm $t$ được nạp vào hàng đợi trước khi gọi \code{dequeueBatch}. Trong mỗi khe $5\text{ ms}$, Gateway lấy tối đa \textbf{$3$ khung} và phát tối đa \textbf{$1$ datagram UDP}:
 \begin{itemize}[leftmargin=1.1em, itemsep=1.2pt]
@@ -387,7 +387,7 @@ Bảng~\ref{tab:batch_efficiency} tổng hợp kích thước datagram và hiệ
     Kích thước tầng IPv4/UDP ($28+16+14K+2$) & $60\text{ B}$ & $74\text{ B}$ & $88\text{ B}$ \\
     Số byte IPv4/UDP trên mỗi khung CAN & $60\text{ B}$ & $37\text{ B}$ & $\mathbf{29{,}3\text{ B}}$ \\
     Hiệu suất hữu ích tầng IP ($8K / L_{\text{IP}}$) & $13{,}3\%$ & $21{,}6\%$ & $\mathbf{27{,}3\%}$ \\
-    Kích thước tổng trên đường truyền 802.11 ($+34\text{ B}$) & $94\text{ B}$ & $108\text{ B}$ & $122\text{ B}$ \\
+    Kích thước ước tính mỗi datagram ($+34\text{ B}$ overhead liên kết) & $94\text{ B}$ & $108\text{ B}$ & $122\text{ B}$ \\
     \bottomrule
   \end{tabular}%
   }
@@ -398,9 +398,15 @@ Bảng~\ref{tab:batch_efficiency} tổng hợp kích thước datagram và hiệ
 % ==============================================================================
 \section{Định nghĩa Chỉ số và Kết quả Mô phỏng}
 
-\subsection{Định nghĩa các chỉ số độ trễ và tỷ lệ đúng hạn}
+\subsection{Định nghĩa các chỉ số độ trễ, cách đếm gói và cách tính P95}
 
-Để tránh nhầm lẫn giữa các môi trường đo, Bảng~\ref{tab:latency_defs} định nghĩa rõ từng chỉ số thời gian sử dụng trong bài báo. Tỷ lệ đúng hạn $R_{25}$ của một lớp được tính theo công thức:
+Để tránh nhầm lẫn giữa các môi trường đo, Bảng~\ref{tab:latency_defs} định nghĩa rõ từng chỉ số thời gian sử dụng trong bài báo, kèm quy tắc đếm lưu lượng và tính phân vị $\text{P95}$ giữa mô phỏng và phần cứng:
+\begin{itemize}[leftmargin=1.1em, itemsep=1.2pt]
+  \item \textbf{Cách đếm khung CAN và datagram UDP:} Trong bộ mô phỏng (\code{can\_gateway\_engine.py}), số khung được đếm riêng cho từng khung CAN hoàn tất trên bus và từng datagram UDP phát ở đầu ra Gateway để tính $\text{BW}_{\text{wire}}$. Trên phần cứng và Web Dashboard (\code{live\_dashboard.py}), bộ đếm tốc độ gói tại Server cộng dồn \code{len(parsed["records"])} sau khi giải mã từng datagram \code{"CN"}; do đó các giá trị như $\approx 81$, $181$, $200$ hay $350\text{ khung CAN/s}$ là \textbf{tốc độ khung CAN đã giải mã}, hoàn toàn nhất quán với giới hạn $\le 200\text{ datagram/s}$ (tối đa $3\text{ khung/datagram} = 600\text{ khung CAN/s}$).
+  \item \textbf{Cách tính $\text{P95}$ và khoảng tin cậy:} Trong mô phỏng $10$ lần chạy, $\text{P95}$ được tính theo phân vị thứ $95$ của thời gian chờ hàng đợi $w_{\text{queue}}$ trong cửa sổ Burst trên \textit{từng lần chạy độc lập}, sau đó lấy trung bình qua $10$ lần chạy; khoảng tin cậy $\text{CI }95\%$ ($t_{0{,}025,9} = 2{,}262$) trong Bảng~\ref{tab:sim_summary_10runs} áp dụng cho giá trị trung bình ($\text{TB}\pm\text{CI}$). Trên Web Dashboard phần cứng, chỉ số \code{10s P95} được tính trực tiếp bằng phân vị thứ $95$ trên cửa sổ trượt $10\text{ s}$ gần nhất (lưu tối đa $2{.}500$ mẫu lớp High).
+\end{itemize}
+
+Tỷ lệ đúng hạn $R_{25}$ của một lớp được tính theo công thức:
 \begin{equation}
   R_{25} = \frac{N_{\le 25\text{ ms}}^{\text{burst}}}{N_{\text{total}}^{\text{burst}}} \times 100\%
 \end{equation}
@@ -425,13 +431,35 @@ trong đó tử số là số khung hoàn tất đúng hạn ($\le 25\text{ ms}$
   }
 \end{table}
 
-\subsection{Thiết lập mô phỏng và kết quả đối sánh 3 phương án}
+\subsection{Thiết lập thực nghiệm và kết quả đối sánh 3 phương án}
 
-Bộ mô phỏng Python chạy trên chuỗi lưu lượng giống hệt nhau cho $3$ phương án: \textbf{FIFO}, \textbf{SPQ (mô phỏng nhóm, tham chiếu~\cite{chung2026})} và \textbf{AAPQ + Batch (Đề xuất)}. Kịch bản kéo dài $30\text{ s}$ (cộng $250\text{ ms}$ vét sạch khung tồn cuối phiên), gồm pha nền $\approx 81\text{ khung/s}$ (High $\approx 40\text{ khung/s}$ từ \code{0x020, 0x050}; Med $\approx 30\text{ khung/s}$ từ \code{0x180, 0x240}; Low $\approx 2\text{ khung/s}$ từ \code{0x510} cộng khung ngoài whitelist \code{0x6A0} bị lọc bỏ) và $6$ cửa sổ Burst $[1{,}0\text{--}1{,}9\text{s}], [6{,}0\text{--}6{,}9\text{s}], \dots$ tăng tải lên $\approx 250\text{ khung/s}$. Mỗi phương án chạy $10$ lần độc lập ($\text{seed} = 2026 + 17i$); $\text{P95}$ được tính trên từng lần chạy rồi lấy trung bình kèm khoảng tin cậy $95\%$ ($t_{0{,}025,9} = 2{,}262$).
+Bảng~\ref{tab:exp_setup} tổng hợp toàn bộ thông số kịch bản mô phỏng và thử nghiệm phần cứng. Trong mô phỏng, bộ mô phỏng Python chạy trên cùng chuỗi lưu lượng cho $3$ phương án: \textbf{FIFO} ($1\text{ khung/khe}$), \textbf{SPQ (mô phỏng nhóm, tham chiếu~\cite{chung2026}, $1\text{ khung/khe}$)} và \textbf{AAPQ + Batch (Đề xuất, tối đa $3\text{ khung/khe}$)}. Kịch bản kéo dài $30\text{ s}$ (cộng $250\text{ ms}$ vét sạch khung tồn cuối phiên): pha nền có tốc độ \textbf{trước lọc $110\text{ khung CAN/s}$} (gồm $15\text{ khung/s}$ khung ngoài whitelist \code{0x6A0} bị loại bỏ) và \textbf{vào hàng đợi $95\text{ khung CAN/s}$} (\text{High}: $35$, \text{Med}: $45$, \text{Low}: $15\text{ khung/s}$); $6$ cửa sổ Burst ($0{,}85\text{ s}$ mỗi $5\text{ s}$ tại $[1{,}0\text{--}1{,}85\text{s}], [6{,}0\text{--}6{,}85\text{s}], \dots$) bơm thêm $130\text{ khung/s}$ \code{0x020}, nâng lớp High lên $165\text{ khung/s}$ và tổng tải sau lọc lên \textbf{$225\text{ khung CAN/s}$} ($240\text{ khung/s}$ trước lọc).
 
-Trong điều kiện $C = 200\text{ khe/s}$ ($\Delta t = 5\text{ ms}$), FIFO và SPQ chỉ lấy $1$ khung/khe nên bão hòa khi tải Burst $\approx 250\text{ khung/s}$; ngược lại, AAPQ + Batch lấy tối đa $3$ khung/khe (công suất phục vụ $600\text{ khung/s}$ trên $200\text{ datagram/s}$) nên giải phóng kịp hàng đợi với độ trễ cực đại $\text{Max} \le 5{,}7\text{ ms}$ và $0\%$ rớt khung.
+\begin{table}[htbp]
+  \centering
+  \caption{Bảng thiết lập thông số mô phỏng và thực nghiệm phần cứng}
+  \label{tab:exp_setup}
+  \renewcommand{\arraystretch}{1.18}
+  \resizebox{\linewidth}{!}{%
+  \fontsize{7.6pt}{9.2pt}\selectfont
+  \begin{tabular}{@{} l l @{}}
+    \toprule
+    \textbf{Hạng mục} & \textbf{Thông số thiết lập} \\
+    \midrule
+    Chu kỳ khe & $\Delta t = 5\text{ ms}$ ($C = 200\text{ khe/s}$, tối đa $200\text{ datagram/s}$) \\
+    Dung lượng phục vụ & FIFO / SPQ: $1\text{ khung/khe}$; AAPQ + Batch: tối đa $3\text{ khung/khe}$ \\
+    Pha nền (mô phỏng) & Trước lọc $110\text{ khung/s}$; sau lọc $95\text{ khung/s}$ (H: $35$, M: $45$, L: $15$; \code{0x6A0}: $15$) \\
+    Pha Burst (mô phỏng) & $6$ đợt $\times 0{,}85\text{ s}$: thêm $+130\text{ khung/s}$ \code{0x020} $\rightarrow$ sau lọc $225\text{ khung/s}$ (H: $165$) \\
+    Số lần chạy & $10$ lần độc lập ($\text{seed} = 2026 + 17i$), $\text{CI }95\%$ cho $\text{TB}$ ($t_{0{,}025,9} = 2{,}262$) \\
+    Phần cứng ESP32-C3 & $2$ node CAN $500\text{ kbps}$, SN65HVD230, UDP $19555$, cửa sổ $\text{10s P95}$ ($\le 2{.}500$ mẫu) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
 
-Hình~\ref{fig:sim_high_bar}, Hình~\ref{fig:sim_high_timeline} và Bảng~\ref{tab:sim_summary_10runs} trình bày kết quả đối sánh $10$ lần chạy. FIFO đẩy $\text{P95}$ của High lên $107{,}6\text{ ms}$ ($R_{25,\text{High}} = 16{,}6\%$). SPQ bảo vệ được High ($\text{P95} = 7{,}6\text{ ms}$) nhưng đẩy $\text{P95}$ lớp Low lên $896{,}8\text{ ms}$ ($R_{25,\text{Low}} = 0{,}6\%$). AAPQ + Batch giữ $\text{P95}$ cả ba lớp ở mức $4{,}7\text{--}4{,}8\text{ ms}$ ($R_{25} = 100\%$).
+Trong điều kiện $C = 200\text{ khe/s}$, FIFO và SPQ chỉ lấy $1\text{ khung/khe}$ nên bão hòa khi tải Burst vượt $200\text{ khung/s}$ ($225\text{ khung/s}$); ngược lại, phương án kết hợp AAPQ + Batch lấy tối đa $3\text{ khung/khe}$ (công suất phục vụ $600\text{ khung/s}$ trên $200\text{ datagram/s}$) nên giải phóng kịp hàng đợi với độ trễ cực đại $\text{Max} \le 5{,}7\text{ ms}$ và $0\%$ rớt khung. Cần lưu ý rằng kết quả này phản ánh lợi ích của \textbf{cả phương án kết hợp AAPQ + Batch}; để định lượng riêng tác động của AAPQ, đối chứng phù hợp là so sánh \textbf{SPQ + Batch} với \textbf{AAPQ + Batch} trên cùng giới hạn $3\text{ khung/khe}$ và cùng chuỗi tải.
+
+Hình~\ref{fig:sim_high_bar}, Hình~\ref{fig:sim_high_timeline}, Hình~\ref{fig:sim_classes} và Bảng~\ref{tab:sim_summary_10runs} trình bày kết quả đối sánh $10$ lần chạy. FIFO đẩy $\text{P95}$ của High lên $107{,}6\text{ ms}$ ($R_{25,\text{High}} = 16{,}6\%$). SPQ bảo vệ được High ($\text{P95} = 7{,}6\text{ ms}$) nhưng đẩy $\text{P95}$ lớp Low lên $896{,}8\text{ ms}$ ($R_{25,\text{Low}} = 0{,}6\%$). AAPQ + Batch giữ $\text{P95}$ cả ba lớp ở mức $4{,}7\text{--}4{,}8\text{ ms}$ ($R_{25} = 100\%$).
 
 \begin{figure}[htbp]
   \centering
@@ -443,13 +471,13 @@ Hình~\ref{fig:sim_high_bar}, Hình~\ref{fig:sim_high_timeline} và Bảng~\ref{
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.96\textwidth]{fig_exp2_high_burst_timeline.png}
-  \caption{Đáp ứng tức thời thời gian chờ lớp High qua $3$ đợt Burst: FIFO vượt $>110\text{ ms}$, còn SPQ và AAPQ+Batch giữ ổn định dưới $8\text{ ms}$.}
+  \caption{Đáp ứng tức thời thời gian chờ lớp High qua $3$ đợt Burst: FIFO vượt $110\text{ ms}$, còn SPQ và AAPQ+Batch giữ ổn định dưới $8\text{ ms}$.}
   \label{fig:sim_high_timeline}
 \end{figure*}
 
 \begin{table}[htbp]
   \centering
-  \caption{Tổng hợp thời gian chờ hàng đợi mô phỏng 10 lần chạy (ms, CI $95\%$, rớt gói $= 0\%$ ở cả 3 phương án)}
+  \caption{Tổng hợp thời gian chờ hàng đợi mô phỏng 10 lần chạy (ms; CI $95\%$ áp dụng cho $\text{TB}$, $\text{P95}$ là trung bình P95 qua 10 lần chạy; rớt gói $= 0\%$)}
   \label{tab:sim_summary_10runs}
   \renewcommand{\arraystretch}{1.20}
   \resizebox{\linewidth}{!}{%
@@ -473,24 +501,24 @@ Hình~\ref{fig:sim_high_bar}, Hình~\ref{fig:sim_high_timeline} và Bảng~\ref{
   \label{fig:sim_classes}
 \end{figure*}
 
-\subsection{Giải thích hiệu quả giảm băng thông Wi-Fi 36,8\% ($\approx$ 37\%)}
+\subsection{Giải thích hiệu quả giảm 36,8\% lưu lượng Wi-Fi ước tính}
 
-Trong thí nghiệm tải ổn định $20\text{ s}$ ở $4$ mức $20, 50, 100, 150\text{ khung/s}$ (Hình~\ref{fig:sim_wifi_oh}, Bảng~\ref{tab:steady_load}), tổng băng thông được tính trên toàn bộ byte truyền tầng vật lý/MAC 802.11 theo công thức:
+Trong thí nghiệm tải ổn định $20\text{ s}$ ở $4$ mức $20, 50, 100, 150\text{ khung CAN/s}$ (Hình~\ref{fig:sim_wifi_oh}, Bảng~\ref{tab:steady_load}), lưu lượng Wi-Fi ước tính được tính từ tổng số byte mô hình với giả định $34\text{ B}$ overhead liên kết trên mỗi datagram theo công thức:
 \begin{equation}
   \text{BW}_{\text{wire}} = \frac{\sum_{j=1}^{N_{\text{UDP}}} \left(46 + 14K_j + 34\right) \times 8}{20\text{ s} \times 1000}\ (\text{kbps})
 \end{equation}
-Tại mức $150\text{ khung/s}$, phương án đơn khung ($K_j=1$, $150\text{ datagram/s}$, $94\text{ B/datagram}$) tiêu tốn đúng $150 \times 94 \times 8 / 1000 = 112{,}8\text{ kbps}$. Khi bật Micro-Batching ($85{,}2\text{ datagram/s}$, trung bình $\bar{K} \approx 1{,}76\text{ khung/datagram}$, tức $\approx 104{,}6\text{ B/datagram}$), băng thông tầng MAC giảm xuống $71{,}3\text{ kbps}$, đạt tỷ lệ giảm $(112{,}8 - 71{,}3)/112{,}8 = 36{,}8\%$ ($\approx 37\%$) và giảm $43{,}2\%$ số datagram UDP.
+Công thức này đếm số byte ở mức gói/liên kết giả định và chưa phản ánh thời gian phát ở tầng PHY hay các lần truyền lại. Tại mức $150\text{ khung CAN/s}$, phương án đơn khung ($K_j=1$, $150\text{ datagram/s}$, $94\text{ B/datagram}$) cho mức $150 \times 94 \times 8 / 1000 = 112{,}8\text{ kbps}$. Khi bật Micro-Batching ($85{,}2\text{ datagram/s}$, trung bình $\bar{K} \approx 1{,}76\text{ khung/datagram}$, tức $\approx 104{,}6\text{ B/datagram}$), lưu lượng ước tính giảm xuống $71{,}3\text{ kbps}$, đạt tỷ lệ giảm $36{,}8\%$ ($\approx 37\%$) lưu lượng Wi-Fi ước tính với giả định $34\text{ B}$ overhead/datagram, và giảm $43{,}2\%$ số datagram UDP.
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.96\textwidth]{fig_exp1_overhead_throughput.png}
-  \caption{Hiệu quả giảm băng thông tầng MAC 802.11 ($36{,}8\%$) và tần suất datagram UDP ($43{,}2\%$) tại tải $150\text{ khung/s}$.}
+  \caption{Hiệu quả giảm $36{,}8\%$ lưu lượng Wi-Fi ước tính (giả định $34\text{ B}$ overhead/datagram) và $43{,}2\%$ tần suất datagram UDP tại tải $150\text{ khung CAN/s}$.}
   \label{fig:sim_wifi_oh}
 \end{figure*}
 
 \begin{table}[htbp]
   \centering
-  \caption{Băng thông tầng MAC 802.11 và tần suất datagram UDP theo tải}
+  \caption{Lưu lượng Wi-Fi ước tính (giả định $34\text{ B}$ overhead/datagram) và tần suất datagram UDP theo tải}
   \label{tab:steady_load}
   \renewcommand{\arraystretch}{1.18}
   \resizebox{\linewidth}{!}{%
@@ -595,35 +623,36 @@ Hệ thống phần cứng gồm $2$ node ESP32-C3 kết nối trên bus CAN vi 
   \label{fig:hw_real}
 \end{figure}
 
+\FloatBarrier
 \subsection{Kết quả đo kiểm trên Web Dashboard và kiểm chứng UDP}
 
-Trong bài thử vòng lặp UDP Socket nội bộ kiểm chứng riêng bộ đóng gói nhị phân và CRC-16-CCITT trên $300$ khung CAN, tỷ lệ giải mã hợp lệ đạt $100\%$ ($300/300$ khung, $0$ lỗi CRC). Trên phần cứng thật ở pha nền ổn định ($\approx 81\text{ khung/s}$, Hình~\ref{fig:dash_base}), Server nhận hợp lệ $49{.}984/49{.}984$ datagram UDP ($57{.}915$ khung CAN, $0$ lỗi CRC-16, $60{,}3\text{ kbps}$) và bộ lọc Whitelist chặn $1{.}366$ khung ngoài whitelist; $\text{10s P95 High} = 7{,}30\text{ ms}$ và ước lượng $\text{RTT}/2 \approx 2{,}3\text{ ms}$.
+Trong bài thử vòng lặp UDP Socket nội bộ kiểm chứng riêng bộ đóng gói nhị phân và CRC-16-CCITT trên $300$ khung CAN, tỷ lệ giải mã hợp lệ đạt $100\%$ ($300/300$ khung, $0$ lỗi CRC). Trên phần cứng thật ở pha nền ổn định ($\approx 81\text{ khung CAN/s}$ đã giải mã tại Server, Hình~\ref{fig:dash_base}), Server nhận hợp lệ $49{.}984/49{.}984$ datagram UDP ($57{.}915$ khung CAN, $0$ lỗi CRC-16, $60{,}3\text{ kbps}$) và bộ lọc Whitelist chặn $1{.}366$ khung ngoài whitelist; $\text{10s P95 High} = 7{,}30\text{ ms}$ và ước lượng $\text{RTT}/2 \approx 2{,}3\text{ ms}$.
 
-Hình~\ref{fig:dash_modes} và Bảng~\ref{tab:hw_results} ghi nhận $3$ ảnh chụp tức thời từ phiên chạy thực tế trên phần cứng khi kích hoạt chế độ \textit{Đang bão cảnh báo} (tốc độ gói đo trực tiếp tại UDP Server). Do đây là $3$ ảnh chụp độc lập ở các thời điểm tải khác nhau ($\approx 181, 200$ và $350\text{ gói/s}$), giá trị tức thời trên Dashboard (như mức Low $488{,}6\text{ ms}$ của SPQ) phản ánh xu hướng hành vi trên mạch thật và không so sánh ngang trực tiếp với $\text{P95}$ $896{,}8\text{ ms}$ của mô phỏng.
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{live_dashboard_capture_zoom.png}
+  \caption{Giao diện Web Dashboard đo trên phần cứng ESP32 ở pha nền ổn định ($\approx 81\text{ khung CAN/s}$ giải mã tại Server, $0$ lỗi CRC-16).}
+  \label{fig:dash_base}
+\end{figure}
+
+Hình~\ref{fig:dash_modes} và Bảng~\ref{tab:hw_results} ghi nhận $3$ ảnh chụp tức thời từ phiên chạy thực tế trên phần cứng khi kích hoạt chế độ \textit{Đang bão cảnh báo}. Tại Dashboard, bộ đếm tốc độ cộng dồn số khung CAN đã giải mã từ mỗi datagram UDP ($\approx 181, 200$ và $350\text{ khung CAN/s}$); riêng mức $\approx 350\text{ khung CAN/s}$ ở chế độ AAPQ đạt được nhờ gom tối đa $3$ khung/datagram trong giới hạn $\le 200\text{ datagram/s}$. Do đây là $3$ ảnh chụp độc lập ở các mức tải khác nhau, giá trị tức thời trên Dashboard (như mức Low $488{,}6\text{ ms}$ của SPQ) phản ánh xu hướng hành vi trên mạch thật và không so sánh ngang trực tiếp với $\text{P95}$ $896{,}8\text{ ms}$ của mô phỏng.
 
 \begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.94\textwidth]{live_dashboard_capture_zoom.png}
-  \caption{Giao diện Web Dashboard đo trên phần cứng ESP32 ở pha nền ổn định ($\approx 81\text{ gói/s}$, $0$ lỗi CRC-16).}
-  \label{fig:dash_base}
-\end{figure*}
-
-\begin{figure*}[htbp]
   \centering
   \begin{subfigure}[b]{0.90\textwidth}
     \centering
     \includegraphics[width=\textwidth]{fig_demo_fifo_burst_zoom.png}
-    \caption{FIFO ($\approx 181\text{ gói/s}$): hàng đợi chung $54/768$, $\text{10s P95 High} = 197{,}85\text{ ms}$ ($123$ khung $>25\text{ ms}$).}
+    \caption{FIFO ($\approx 181\text{ khung CAN/s}$): hàng đợi chung $54/768$, $\text{10s P95 High} = 197{,}85\text{ ms}$ ($123$ khung $>25\text{ ms}$).}
   \end{subfigure}\\[4pt]
   \begin{subfigure}[b]{0.90\textwidth}
     \centering
     \includegraphics[width=\textwidth]{fig_demo_spq_starvation_zoom.png}
-    \caption{SPQ ($\approx 200\text{ gói/s}$): $\text{10s P95 High} = 10{,}54\text{ ms}$, hàng đợi Low $14/256$ đẩy trễ tức thời Low lên $488{,}6\text{ ms}$.}
+    \caption{SPQ ($\approx 200\text{ khung CAN/s}$): $\text{10s P95 High} = 10{,}54\text{ ms}$, hàng đợi Low $14/256$ đẩy trễ tức thời Low lên $488{,}6\text{ ms}$.}
   \end{subfigure}\\[4pt]
   \begin{subfigure}[b]{0.90\textwidth}
     \centering
     \includegraphics[width=\textwidth]{fig_demo_aapq_burst_stable_zoom.png}
-    \caption{AAPQ ($\approx 350\text{ gói/s}$): hàng đợi $1/256$ High ($0/256$ Med/Low), $\text{10s P95 High} = 10{,}20\text{ ms}$ ($0$ khung $>25\text{ ms}$).}
+    \caption{AAPQ ($\approx 350\text{ khung CAN/s}$): hàng đợi $1/256$ High ($0/256$ Med/Low), $\text{10s P95 High} = 10{,}20\text{ ms}$ ($0$ khung $>25\text{ ms}$).}
   \end{subfigure}
   \caption{Ảnh chụp Dashboard phần cứng trong pha \textit{Đang bão cảnh báo} cho ba chế độ FIFO, SPQ và AAPQ.}
   \label{fig:dash_modes}
@@ -638,11 +667,11 @@ Hình~\ref{fig:dash_modes} và Bảng~\ref{tab:hw_results} ghi nhận $3$ ảnh 
   \fontsize{7.6pt}{9.2pt}\selectfont
   \begin{tabular}{@{} l c c c c @{}}
     \toprule
-    \textbf{Chế độ} & \textbf{Tốc độ (Server)} & \textbf{Hàng đợi} & \textbf{10s P95 High (ước lượng)} & \textbf{Tức thời H / M / L} \\
+    \textbf{Chế độ} & \textbf{Tốc độ (khung CAN/s)} & \textbf{Hàng đợi} & \textbf{10s P95 High (ước lượng)} & \textbf{Tức thời H / M / L} \\
     \midrule
-    FIFO & $\approx 181\text{ gói/s}$ & $54 / 768$ & $197{,}85\text{ ms}$ ($123 > 25\text{ ms}$) & $74{,}0$ / $46{,}2$ / $68{,}7\text{ ms}$ \\
-    SPQ & $\approx 200\text{ gói/s}$ & $14 / 256$ (Low) & $10{,}54\text{ ms}$ ($0 > 25\text{ ms}$) & $6{,}2$ / $176{,}0$ / $\mathbf{488{,}6\text{ ms}}$ \\
-    \textbf{AAPQ} & $\approx 350\text{ gói/s}$ & $\mathbf{1/256}$ (H), $0$ (M/L) & $\mathbf{10{,}20\text{ ms}}$ ($0 > 25\text{ ms}$) & $\mathbf{6{,}9}$ / $\mathbf{6{,}9}$ / $\mathbf{8{,}8\text{ ms}}$ \\
+    FIFO & $\approx 181\text{ khung/s}$ & $54 / 768$ & $197{,}85\text{ ms}$ ($123 > 25\text{ ms}$) & $74{,}0$ / $46{,}2$ / $68{,}7\text{ ms}$ \\
+    SPQ & $\approx 200\text{ khung/s}$ & $14 / 256$ (Low) & $10{,}54\text{ ms}$ ($0 > 25\text{ ms}$) & $6{,}2$ / $176{,}0$ / $\mathbf{488{,}6\text{ ms}}$ \\
+    \textbf{AAPQ} & $\approx 350\text{ khung/s}$ & $\mathbf{1/256}$ (H), $0$ (M/L) & $\mathbf{10{,}20\text{ ms}}$ ($0 > 25\text{ ms}$) & $\mathbf{6{,}9}$ / $\mathbf{6{,}9}$ / $\mathbf{8{,}8\text{ ms}}$ \\
     \bottomrule
   \end{tabular}%
   }
@@ -656,9 +685,9 @@ Hình~\ref{fig:dash_modes} và Bảng~\ref{tab:hw_results} ghi nhận $3$ ảnh 
 
 Kết quả mô phỏng $10$ lần chạy và thực nghiệm trên $2$ node ESP32-C3 đều cho thấy sự đồng thuận: FIFO gây nghẽn đầu hàng cho lớp High, SPQ bỏ đói lớp Low khi bão tải, còn AAPQ + Micro-Batching giữ ổn định độ trễ cho cả $3$ lớp. Tuy nhiên, bài báo ghi nhận $3$ hạn chế:
 \begin{enumerate}[leftmargin=1.2em, itemsep=1.5pt]
-  \item \textbf{Điều kiện tải trên phần cứng:} Ba ảnh chụp Dashboard được ghi nhận ở các mức tốc độ khác nhau ($\approx 181, 200, 350\text{ gói/s}$), chưa chạy lại cùng một chuỗi phát cố định kèm log đối chiếu từng khung gửi/nhận trên phần cứng cho cả ba chế độ.
+  \item \textbf{Điều kiện tải trên phần cứng:} Ba ảnh chụp Dashboard được ghi nhận ở các mức tốc độ khác nhau ($\approx 181, 200, 350\text{ khung CAN/s}$), chưa chạy lại cùng một chuỗi phát cố định kèm log đối chiếu từng khung gửi/nhận trên phần cứng cho cả ba chế độ.
   \item \textbf{Môi trường kiểm thử:} Thực nghiệm được tiến hành qua mạng Wi-Fi dân dụng nội bộ, chưa đánh giá trong môi trường nhiễu điện từ công nghiệp nặng.
-  \item \textbf{Phạm vi tách đóng góp:} Bài báo tập trung so sánh toàn hệ thống AAPQ + Batch với FIFO và SPQ; việc tách riêng đóng góp của AAPQ không batching trên phần cứng ở tải bão cao sẽ được khảo sát bổ sung.
+  \item \textbf{Phạm vi tách đóng góp:} Bài báo tập trung so sánh toàn hệ thống AAPQ + Batch ($K \le 3$) với FIFO và SPQ ($1\text{ khung/khe}$); để định lượng riêng tác động của AAPQ, cần đối chứng thêm \textbf{SPQ + Batch} với \textbf{AAPQ + Batch} trên cùng giới hạn $3\text{ khung/khe}$ và cùng chuỗi tải.
 \end{enumerate}
 
 % ==============================================================================
@@ -668,9 +697,9 @@ Kết quả mô phỏng $10$ lần chạy và thực nghiệm trên $2$ node ESP
 
 Bài báo đã thiết kế và kiểm chứng thành công hệ thống Gateway CAN--Wi-Fi trên ESP32-C3 tích hợp lập lịch thích ứng \textbf{AAPQ} và \textbf{Micro-Batching}:
 \begin{itemize}[leftmargin=1.1em, itemsep=1.5pt]
-  \item Trong mô phỏng $10$ lần chạy (Burst $\approx 250\text{ khung/s}$), AAPQ + Batch giữ thời gian chờ $\text{P95}$ lớp High ở $4{,}7\text{ ms}$ ($R_{25} = 100\%$) và hạ $\text{P95}$ lớp Low từ $896{,}8\text{ ms}$ (SPQ) xuống $4{,}7\text{ ms}$ ($0\%$ rớt khung).
-  \item Với cấu trúc đóng gói \code{"CN"} ($60\text{ B}$ cho $K=1$, $88\text{ B}$ cho $K=3$), gom khung nâng hiệu suất tầng IP từ $13{,}3\%$ lên $27{,}3\%$ và giảm $36{,}8\%$ băng thông tầng MAC 802.11 ở tải $150\text{ khung/s}$.
-  \item Trên phần cứng $2$ node ESP32-C3 ($500\text{ kbps}$), hệ thống truyền nhận ổn định ($0$ lỗi CRC-16) và giữ $\text{10s P95 High} = 10{,}20\text{ ms}$ ($0$ khung $>25\text{ ms}$) ở tải bão $\approx 350\text{ gói/s}$.
+  \item Trong mô phỏng $10$ lần chạy (Burst $225\text{ khung CAN/s}$ sau lọc), phương án kết hợp AAPQ + Batch giữ thời gian chờ $\text{P95}$ lớp High ở $4{,}7\text{ ms}$ ($R_{25} = 100\%$) và hạ $\text{P95}$ lớp Low từ $896{,}8\text{ ms}$ (SPQ) xuống $4{,}7\text{ ms}$ ($0\%$ rớt khung).
+  \item Với cấu trúc đóng gói \code{"CN"} ($60\text{ B}$ cho $K=1$, $88\text{ B}$ cho $K=3$), gom khung nâng hiệu suất tầng IP từ $13{,}3\%$ lên $27{,}3\%$ và giảm $36{,}8\%$ lưu lượng Wi-Fi ước tính ở tải $150\text{ khung CAN/s}$ (giả định $34\text{ B}$ overhead/datagram).
+  \item Trên phần cứng $2$ node ESP32-C3 ($500\text{ kbps}$), hệ thống truyền nhận ổn định ($0$ lỗi CRC-16) và giữ $\text{10s P95 High} = 10{,}20\text{ ms}$ ($0$ khung $>25\text{ ms}$) ở tải bão $\approx 350\text{ khung CAN/s}$ (giải mã tại Server).
 \end{itemize}
 
 Hướng phát triển tiếp theo gồm: nâng cấp lên \textbf{CAN FD} (yêu cầu vi điều khiển có bộ điều khiển CAN FD và transceiver tương thích tốc độ $2\text{--}5\text{ Mbps}$), lưu đệm ngoại tuyến vào Flash (LittleFS/NVS) khi mất Wi-Fi và tích hợp giao thức MQTT/OPC UA.
