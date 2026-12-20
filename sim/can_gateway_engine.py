@@ -27,7 +27,7 @@ import numpy as np
 
 # Hằng số mạng vật lý & liên mạng
 CAN_BITRATE_BPS = 500_000          # 500 kbps (Chuẩn CAN công nghiệp / P-bus)
-CAN_FRAME_BITS = 120               # Khung chuẩn CAN 2.0A (8B data + 47B ctrl/CRC + bit-stuffing)
+CAN_FRAME_BITS = 120               # Khung chuẩn CAN 2.0A (8B data + 47 bit ctrl/CRC + bit-stuffing)
 CAN_TX_TIME_MS = (CAN_FRAME_BITS / CAN_BITRATE_BPS) * 1000.0  # 0.24 ms / frame
 
 # Kích thước header các tầng khi truyền không dây (bytes)
@@ -235,7 +235,7 @@ class GatewayScheduler:
         self.policy = policy.upper()
         self.per_class_cap = per_class_cap
         self.guard_deadline_ms = guard_deadline_ms
-        self.max_batch_size = max_batch_size if self.policy in ("AAPQ", "AAPQ_BATCH") else 1
+        self.max_batch_size = max_batch_size if self.policy.endswith("_BATCH") else 1
 
         # Trọng số nền và hệ số lão hóa alpha (điểm / ms) của thuật toán AAPQ
         self.base_scores = {0: 120.0, 1: 55.0, 2: 15.0}
@@ -253,12 +253,12 @@ class GatewayScheduler:
         self.aging_promotions = 0
 
     def has_packets(self) -> bool:
-        if self.policy == "FIFO":
+        if self.policy in ("FIFO", "FIFO_BATCH"):
             return len(self.fifo_queue) > 0
         return any(len(q) > 0 for q in self.prio_queues.values())
 
     def queue_lengths(self) -> Dict[str, int]:
-        if self.policy == "FIFO":
+        if self.policy in ("FIFO", "FIFO_BATCH"):
             return {"FIFO": len(self.fifo_queue), "High": 0, "Med": 0, "Low": 0}
         return {
             "FIFO": 0,
@@ -275,7 +275,7 @@ class GatewayScheduler:
 
         frame.priority = WHITELIST_MAP[frame.can_id]
 
-        if self.policy == "FIFO":
+        if self.policy in ("FIFO", "FIFO_BATCH"):
             total_cap = self.per_class_cap * 3
             if len(self.fifo_queue) >= total_cap:
                 old = self.fifo_queue.popleft()
@@ -324,25 +324,34 @@ class GatewayScheduler:
         return self.prio_queues[best_cls].popleft()
 
     def dequeue_batch(self, now_ms: float) -> List[CANFrame]:
-        """Lấy ra 1 khung (hoặc tối đa K_max khung nếu bật AAPQ_BATCH) tại khe truyền."""
+        """Lấy ra 1 khung (hoặc tối đa K_max khung nếu bật chế độ *_BATCH) tại khe truyền."""
         if not self.has_packets():
             return []
 
-        if self.policy == "FIFO":
-            f = self.fifo_queue.popleft()
-            f.dispatch_ms = now_ms
-            return [f]
+        selected: List[CANFrame] = []
+        if self.policy in ("FIFO", "FIFO_BATCH"):
+            for _ in range(self.max_batch_size):
+                if not self.fifo_queue:
+                    break
+                f = self.fifo_queue.popleft()
+                f.dispatch_ms = now_ms
+                selected.append(f)
+            return selected
 
-        if self.policy == "SPQ":
-            for cls in (0, 1, 2):
-                if self.prio_queues[cls]:
-                    f = self.prio_queues[cls].popleft()
-                    f.dispatch_ms = now_ms
-                    return [f]
-            return []
+        if self.policy in ("SPQ", "SPQ_BATCH"):
+            for _ in range(self.max_batch_size):
+                pkt = None
+                for cls in (0, 1, 2):
+                    if self.prio_queues[cls]:
+                        pkt = self.prio_queues[cls].popleft()
+                        break
+                if pkt is None:
+                    break
+                pkt.dispatch_ms = now_ms
+                selected.append(pkt)
+            return selected
 
         # AAPQ hoặc AAPQ_BATCH
-        selected: List[CANFrame] = []
         for _ in range(self.max_batch_size):
             pkt = self._pop_one_aapq(now_ms)
             if pkt is None:
@@ -436,6 +445,38 @@ def generate_steady_load_workload(duration_s: float, target_fps: float, rng: np.
     return frames
 
 
+def generate_overload_660_workload(duration_s: float, rng: np.random.Generator) -> List[CANFrame]:
+    """
+    Kịch bản tách ảnh hưởng ở vùng quá tải bão hòa 660 fps (> công suất 600 fps của Micro-Batching K=3):
+    - Nền sau lọc: 140 fps (High: 40, Med: 60, Low: 40) + 15 fps nhiễu 0x6A0
+    - 6 đợt Burst x 0.85 s mỗi 5 s: bơm thêm +520 fps lớp High (0x020) -> Tổng sau lọc = 660 fps.
+    """
+    duration_ms = duration_s * 1000.0
+    frames: List[CANFrame] = []
+
+    def add_exp_stream(can_id: int, name: str, prio: int, rate_fps: float, t_start: float, t_end: float) -> None:
+        mean_iat_ms = 1000.0 / rate_fps
+        t = t_start + rng.exponential(mean_iat_ms)
+        while t < t_end:
+            payload = struct.pack("!HHHH", int(t) & 0xFFFF, rng.integers(200, 900), prio, can_id)
+            frames.append(CANFrame(can_id=can_id, node_name=name, dlc=8, payload=payload, gen_time_ms=t, priority=prio))
+            t += rng.exponential(mean_iat_ms)
+
+    add_exp_stream(0x020, "Node 1: Báo cháy & Gas", 0, 20.0, 0.0, duration_ms)
+    add_exp_stream(0x050, "Node 2: Bảo vệ Quá dòng", 0, 20.0, 0.0, duration_ms)
+    add_exp_stream(0x180, "Node 3: Rung & RPM", 1, 30.0, 0.0, duration_ms)
+    add_exp_stream(0x240, "Node 4: Nhiệt ẩm Xưởng", 1, 30.0, 0.0, duration_ms)
+    add_exp_stream(0x510, "Node 5: Điện năng & Log", 2, 40.0, 0.0, duration_ms)
+    add_exp_stream(0x6A0, "Node 6: Nội bộ (Unregistered)", 2, 15.0, 0.0, duration_ms)
+
+    burst_start = 1000.0
+    while burst_start < duration_ms:
+        burst_end = min(duration_ms, burst_start + 850.0)
+        add_exp_stream(0x020, "Node 1: Báo cháy & Gas (BURST)", 0, 520.0, burst_start, burst_end)
+        burst_start += 5000.0
+    return frames
+
+
 def run_gateway_simulation(
     bus_frames: List[CANFrame],
     policy: str,
@@ -463,6 +504,7 @@ def run_gateway_simulation(
     udp_packets_sent = 0
     total_app_bytes = 0
     total_wire_bytes = 0
+    batch_k_counts: Dict[int, int] = {1: 0, 2: 0, 3: 0}
     timeline_trace: List[Tuple[float, float, int, int, int]] = []
 
     t_ms = tx_interval_ms
@@ -483,6 +525,7 @@ def run_gateway_simulation(
             assert parsed is not None, "CRC-16 verification failed!"
 
             udp_packets_sent += 1
+            batch_k_counts[len(batch)] = batch_k_counts.get(len(batch), 0) + 1
             total_app_bytes += len(datagram)
             total_wire_bytes += len(datagram) + NET_OVERHEAD_BYTES
 
@@ -512,6 +555,7 @@ def run_gateway_simulation(
         "dropped": scheduler.dropped_count,
         "aging_promotions": scheduler.aging_promotions,
         "udp_packets": udp_packets_sent,
+        "batch_k_counts": batch_k_counts,
         "app_bytes": total_app_bytes,
         "wire_bytes": total_wire_bytes,
         "timeline": timeline_trace,

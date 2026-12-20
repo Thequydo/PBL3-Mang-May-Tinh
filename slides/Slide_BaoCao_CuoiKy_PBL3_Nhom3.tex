@@ -837,8 +837,8 @@
           \textbf{Hàng đợi} & $P_k^{\text{base}}$ & $\alpha_k$ & \textbf{Đặc tính vận hành} \\
           \midrule[0.3pt]
           \textbf{$Q_{\text{High}}$} & $120.0$ & $5.00$ & Ưu tiên tức thời, trễ thấp \\
-          \textbf{$Q_{\text{Med}}$}  & $50.0$  & $0.90$ & Chu kỳ cảm biến, tăng vừa \\
-          \textbf{$Q_{\text{Low}}$}  & $15.0$  & $1.45$ & Lão hóa nhanh ($\alpha_{\text{Low}} > \alpha_{\text{Med}}$) \\
+          \textbf{$Q_{\text{Med}}$}  & $55.0$  & $1.50$ & Chu kỳ cảm biến, tăng vừa \\
+          \textbf{$Q_{\text{Low}}$}  & $15.0$  & $2.00$ & Lão hóa nhanh ($\alpha_{\text{Low}} > \alpha_{\text{Med}}$) \\
           \bottomrule[0.6pt]
         \end{tabular}
         }\par
@@ -862,48 +862,48 @@
       ]
         {\fontsize{8.0pt}{9.5pt}\selectfont\bfseries\color{FacultyNavy} 2. Cơ chế Chống Bỏ đói (Starvation-Free)}\\[1pt]
         \centering
-        \begin{tikzpicture}[x=0.060cm, y=0.0130cm, font=\fontsize{5.6pt}{6.6pt}\selectfont]
+        \begin{tikzpicture}[x=0.074cm, y=0.0130cm, font=\fontsize{5.6pt}{6.6pt}\selectfont]
           % Grid lines
-          \draw[DarkMain!12, thin] (0,50) -- (88,50);
-          \draw[DarkMain!12, thin] (0,120) -- (88,120);
-          \draw[DarkMain!12, dashed] (24.1,0) -- (24.1,50);
-          \draw[DarkMain!12, dashed] (72.4,0) -- (72.4,120);
+          \draw[DarkMain!12, thin] (0,55) -- (68,55);
+          \draw[DarkMain!12, thin] (0,120) -- (68,120);
+          \draw[DarkMain!12, dashed] (20.0,0) -- (20.0,55);
+          \draw[DarkMain!12, dashed] (52.5,0) -- (52.5,120);
 
           % Axes
-          \draw[->, >=Stealth, DarkMain, line width=0.7pt] (0,0) -- (92,0) node[right] {$w_{\text{Low}}$ (ms)};
-          \draw[->, >=Stealth, DarkMain, line width=0.7pt] (0,0) -- (0,155) node[above] {$S_k$};
+          \draw[->, >=Stealth, DarkMain, line width=0.7pt] (0,0) -- (73,0) node[right] {$w_{\text{Low}}$ (ms)};
+          \draw[->, >=Stealth, DarkMain, line width=0.7pt] (0,0) -- (0,158) node[above] {$S_k$};
 
           % Y ticks
           \node[left] at (0,15) {$15$};
-          \node[left, color=FacultyYellow!75!black] at (0,50) {$50$};
+          \node[left, color=FacultyYellow!75!black] at (0,55) {$55$};
           \node[left, color=DarkRed] at (0,120) {$120$};
 
           % X ticks
           \node[below] at (0,0) {$0$};
-          \node[below] at (24.1,0) {$24.1$};
-          \node[below] at (72.4,0) {$72.4$};
+          \node[below] at (20.0,0) {$20.0$};
+          \node[below] at (52.5,0) {$52.5$};
 
           % Lines (w_Med ~ 0, w_High ~ 0)
-          \draw[DarkRed, line width=1.1pt] (0,120) -- (88,120) node[right, font=\fontsize{5.5pt}{6.3pt}\selectfont] {$P_{\text{High}}^{\text{base}}$};
-          \draw[FacultyYellow!85!black, line width=1.1pt] (0,50) -- (88,50) node[right, font=\fontsize{5.5pt}{6.3pt}\selectfont] {$P_{\text{Med}}^{\text{base}}$};
-          \draw[FacultyYellow!65!black, dashed, line width=0.75pt] (0,50) -- (88,129.2);
-          \node[above, color=FacultyYellow!70!black, font=\fontsize{5.0pt}{5.8pt}\selectfont] at (44,92) {$S_{\text{Med}}(w)$};
+          \draw[DarkRed, line width=1.1pt] (0,120) -- (68,120) node[right, font=\fontsize{5.5pt}{6.3pt}\selectfont] {$P_{\text{High}}^{\text{base}}$};
+          \draw[FacultyYellow!85!black, line width=1.1pt] (0,55) -- (68,55) node[right, font=\fontsize{5.5pt}{6.3pt}\selectfont] {$P_{\text{Med}}^{\text{base}}$};
+          \draw[FacultyYellow!65!black, dashed, line width=0.75pt] (0,55) -- (66,154);
+          \node[above left, color=FacultyYellow!70!black, font=\fontsize{5.0pt}{5.8pt}\selectfont] at (26,95) {$S_{\text{Med}}(w)$};
 
-          % S_Low(w) = 15 + 1.45*w
-          \draw[GreenMain, line width=1.35pt] (0,15) -- (88,142.6) node[right, font=\fontsize{5.6pt}{6.4pt}\selectfont\bfseries] {$S_{\text{Low}}$};
+          % S_Low(w) = 15 + 2.00*w
+          \draw[GreenMain, line width=1.35pt] (0,15) -- (66,147) node[right, font=\fontsize{5.6pt}{6.4pt}\selectfont\bfseries] {$S_{\text{Low}}$};
 
           % Intersection dots
-          \fill[FacultyYellow!85!black] (24.1,50) circle (2.2pt);
-          \node[above left, color=DarkMain, font=\fontsize{5.2pt}{6.0pt}\selectfont] at (25,52) {Vượt Med};
-          \fill[DarkRed] (72.4,120) circle (2.2pt);
-          \node[above left, color=DarkRed, font=\fontsize{5.2pt}{6.0pt}\selectfont] at (71,123) {Vượt High};
+          \fill[FacultyYellow!85!black] (20.0,55) circle (2.2pt);
+          \node[below right, color=DarkMain, font=\fontsize{5.2pt}{6.0pt}\selectfont] at (20.5,53) {Vượt Med};
+          \fill[DarkRed] (52.5,120) circle (2.2pt);
+          \node[above left, color=DarkRed, font=\fontsize{5.2pt}{6.0pt}\selectfont] at (51.0,124) {Vượt High};
         \end{tikzpicture}\par
         \vspace{1pt}
         \raggedright
         {\fontsize{5.9pt}{7.2pt}\selectfont\raggedright
-        \textbf{\color{FacultyNavy}$\blacktriangleright$ Ngưỡng chuyển ưu tiên lý thuyết ($w_{\text{Med}}, w_{\text{High}} \approx 0$):}\\
-        $S_{\text{Low}}$ vượt $P_{\text{Med}}^{\text{base}}$ ở $24.1\text{ ms}$ và vượt $P_{\text{High}}^{\text{base}}$ ở $\frac{120-15}{1.45} \approx \mathbf{72.4\text{ ms}}$ (nếu Med cùng chờ: $63.6\text{ ms}$).\\
-        $\longrightarrow$ Khi tính $w_{\text{High}} \le 7.5\text{ ms}$ và $\Delta t = 5\text{ ms}$, cận trên lý thuyết tăng theo $S_{\text{High}}$.
+        \textbf{\color{FacultyNavy}$\blacktriangleright$ Ngưỡng chuyển ưu tiên lý thuyết ($|Q_k| \le 32$, $w_{\text{Med}}, w_{\text{High}} \approx 0$):}\\
+        $S_{\text{Low}}$ vượt $P_{\text{Med}}^{\text{base}}$ ở $20.0\text{ ms}$ và vượt $P_{\text{High}}^{\text{base}}$ ở $\frac{120-15}{2.00} = \mathbf{52.5\text{ ms}}$ (nếu Med cùng chờ: $80.0\text{ ms}$).\\
+        $\longrightarrow$ Khi $|Q_k| > 32$, $\alpha_k^{\text{eff}}$ tự tăng tốc để giải phóng hàng đợi Low/Med.
         }
       \end{tcolorbox}
     \end{column}
@@ -1136,7 +1136,7 @@
       Kích thước gói UDP & $28+15+2 = 45\text{ B}$ & $28+45+2 = \mathbf{75\text{ B}}$ & Băng thông lý thuyết giảm $\mathbf{44\%}$ ($45 \rightarrow 25\text{ B}$/khung) \\
       Overhead (header + CRC) / khung & $30\text{ B}$ & $\mathbf{10\text{ B}}$ & Overhead mỗi khung giảm $\mathbf{67\%}$ \\
       Hiệu suất payload $\eta$ ($8\text{ B}$ dữ liệu) & $17.8\%$ & $\mathbf{32\%}$ & Hiệu suất payload tăng $\mathbf{1.8\times}$ \\
-      Thực đo Wi-Fi tải cao & $150\text{ pkt/s}$ ($112.8\text{ kbps}$) & $\mathbf{85\text{ pkt/s}}$ ($\mathbf{71.3\text{ kbps}}$) & Giảm $\mathbf{43\%}$ số gói UDP, giảm $\mathbf{37\%}$ ($\approx 1.6\times$) băng thông \\
+      Thực đo Wi-Fi tải cao (khe 5~ms) & $150\text{ pkt/s}$ ($112.8\text{ kbps}$) & $\mathbf{113.2\text{ pkt/s}}$ ($\mathbf{89.2\text{ kbps}}$) & Giảm $\mathbf{24.5\%}$ số gói UDP, giảm $\mathbf{20.9\%}$ lưu lượng Wi-Fi ước tính \\
       \bottomrule[0.7pt]
     \end{tabular}
     }%
@@ -1626,7 +1626,7 @@
     \centering
     {\fontsize{7.2pt}{8.9pt}\selectfont
       \textbf{\color{FacultyNavy}Gom khung Micro-Batching (tải cao $150\text{ fps}$):}
-      Giảm \textbf{37\% băng thông Wi-Fi} ($112.8 \rightarrow 71.3\text{ kbps}$), giảm \textbf{43\% số gói UDP} ($150 \rightarrow 85\text{ pkt/s}$, trung bình $1.76\text{ khung/gói}$), $0$ lỗi CRC-16.
+      Giảm \textbf{20.9\% lưu lượng Wi-Fi ước tính} ($112.8 \rightarrow 89.2\text{ kbps}$, cùng khe $5\text{ ms}$, giả định $34\text{ B}$ overhead/datagram), giảm \textbf{24.5\% số gói UDP} ($150 \rightarrow 113.2\text{ pkt/s}$, E2E giảm $7.19 \rightarrow 4.92\text{ ms}$), $0$ lỗi CRC-16.
     }
   \end{tcolorbox}
 \end{frame}

@@ -1178,6 +1178,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       <span>Ánh sáng: <strong id="ft-hw-light">--</strong></span>
       <span>·</span>
       <span>RTT/2: <strong id="ft-hw-rtt">--</strong></span>
+      <span id="ft-cmd-status" style="margin-left:8px;color:#0f766e;font-weight:600;"></span>
     </div>
   </footer>
 </div>
@@ -1188,12 +1189,29 @@ let filterPrio = 'ALL';
 let lastHist = [];
 let cachedRecent = [];
 
+function showCmdStatus(msg, isErr) {
+  const el = document.getElementById('ft-cmd-status');
+  if (!el) return;
+  el.style.color = isErr ? '#b91c1c' : '#0f766e';
+  el.textContent = msg;
+}
+
 function setPol(p) {
-  fetch('/api/control?policy=' + p).then(() => refresh());
+  const t0 = performance.now();
+  showCmdStatus('Đang gửi lệnh ' + p + '...', false);
+  fetch('/api/control?policy=' + p)
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return refresh(); })
+    .then(() => showCmdStatus('Đã chuyển ' + p + ' (' + Math.round(performance.now() - t0) + ' ms)', false))
+    .catch(() => showCmdStatus('Lỗi gửi lệnh ' + p, true));
 }
 
 function triggerBurst() {
-  fetch('/api/control?burst=1').then(() => refresh());
+  const t0 = performance.now();
+  showCmdStatus('Đang kích hoạt bão cảnh báo...', false);
+  fetch('/api/control?burst=1')
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return refresh(); })
+    .then(() => showCmdStatus('Đã kích hoạt Burst (' + Math.round(performance.now() - t0) + ' ms)', false))
+    .catch(() => showCmdStatus('Lỗi kích hoạt Burst', true));
 }
 
 function triggerAutoBench() {
@@ -1340,7 +1358,7 @@ function refresh() {
     document.getElementById('burst-text').textContent = d.in_burst ? 'Đang bão cảnh báo' : 'Bão cảnh báo';
 
     const modeTag = document.getElementById('mode-tag');
-    modeTag.textContent = d.hw_mode ? 'Phần cứng ESP32' : 'Mô phỏng';
+    modeTag.textContent = d.hw_mode ? (d.esp_connected ? 'Phần cứng ESP32 · Online' : 'Phần cứng ESP32 · Offline') : 'Mô phỏng';
     modeTag.classList.toggle('hw', !!d.hw_mode);
 
     // 2. Chỉ số KPI (10s P95/P99 & UDP vs CAN integrity)
@@ -1361,7 +1379,7 @@ function refresh() {
     document.getElementById('kpi-crc-sub').textContent = 'Hợp lệ: ' + (d.crc_ok || 0).toLocaleString() + '/' + udpTotal.toLocaleString() + ' UDP (' + (d.frames_rx || 0).toLocaleString() + ' CAN)';
 
     document.getElementById('kpi-tput').textContent = d.kbps.toFixed(1) + ' kbps';
-    document.getElementById('kpi-pps').textContent = 'Tốc độ: ' + d.pps.toFixed(1) + ' gói/s';
+    document.getElementById('kpi-pps').textContent = 'Tốc độ: ' + d.pps.toFixed(1) + ' khung CAN/s';
 
     document.getElementById('kpi-filter').textContent = (d.filtered || 0).toLocaleString() + ' gói';
     document.getElementById('kpi-filter-sub').textContent = d.in_burst ? ('Bão tải (~' + Math.round(d.pps) + ' fps, C=200 pps)') : ('Nền ổn định (~' + Math.round(d.pps) + ' fps)');

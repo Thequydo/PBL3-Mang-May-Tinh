@@ -813,8 +813,8 @@ void loop() {
   unsigned long nowMs = millis();
   int64_t nowUs = esp_timer_get_time();
 
-  // 0. Duy tri Wi-Fi ngam neu da cau hinh mat khau (khong lam gian doan CAN)
-  if (wifiPass.length() > 0) {
+  // 0. Duy tri Wi-Fi ngam (ho tro ca mang mo & co mat khau, khong lam gian doan CAN)
+  if (wifiSsid.length() > 0) {
     if (WiFi.status() == WL_CONNECTED) {
       ensureUdpStarted();
     } else if (nowMs - lastWifiTryMs >= 10000) {
@@ -823,12 +823,16 @@ void loop() {
     }
   }
 
-  // 1. Nhan toan bo khung CAN dang cho tren bus TWAI
+  // 1. Nhan toan bo khung CAN dang cho tren bus TWAI (kem tu hoi phuc Bus-Off)
   if (canReady) {
     twai_status_info_t st;
     if (twai_get_status_info(&st) == ESP_OK) {
-      if (st.state == TWAI_STATE_BUS_OFF) twai_initiate_recovery();
-      else if (st.state == TWAI_STATE_STOPPED) twai_start();
+      if (st.state == TWAI_STATE_BUS_OFF) {
+        twai_initiate_recovery();
+        Serial.println("[CAN] Phat hien Bus-Off -> Tu dong khoi phuc TWAI...");
+      } else if (st.state == TWAI_STATE_STOPPED) {
+        twai_start();
+      }
     }
 
     twai_message_t rx;

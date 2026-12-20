@@ -5,6 +5,7 @@ Kịch bản Thực nghiệm Tự động & Xuất Biểu đồ Khoa học cho B
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 import socket
@@ -20,6 +21,7 @@ from can_gateway_engine import (
     CANFrame,
     NET_OVERHEAD_BYTES,
     generate_burst_workload,
+    generate_overload_660_workload,
     generate_steady_load_workload,
     pack_udp_datagram,
     run_gateway_simulation,
@@ -149,8 +151,8 @@ def main() -> None:
         raw = generate_steady_load_workload(duration_s=20.0, target_fps=float(fps), rng=rng)
         bus_frames, arb_cnt = simulate_can_bus_arbitration(raw)
 
-        res_single = run_gateway_simulation(bus_frames, policy="AAPQ", duration_s=20.0, tx_interval_ms=4.0, rng=np.random.default_rng(1))
-        res_batch = run_gateway_simulation(bus_frames, policy="AAPQ_BATCH", duration_s=20.0, tx_interval_ms=8.0, rng=np.random.default_rng(1))
+        res_single = run_gateway_simulation(bus_frames, policy="AAPQ", duration_s=20.0, tx_interval_ms=5.0, rng=np.random.default_rng(1))
+        res_batch = run_gateway_simulation(bus_frames, policy="AAPQ_BATCH", duration_s=20.0, tx_interval_ms=5.0, rng=np.random.default_rng(1))
 
         # Tại tải cao, gom khung giúp giảm mạnh số datagram UDP/s và phần trăm overhead mạng
         can_payload_bytes = len(res_single["dispatched"]) * 8
@@ -158,6 +160,7 @@ def main() -> None:
         oh_batch_pct = 100.0 * (1.0 - can_payload_bytes / max(1, res_batch["wire_bytes"]))
 
         e2e_single = [f.e2e_done_ms - f.gen_time_ms for f in res_single["dispatched"]]
+        e2e_batch = [f.e2e_done_ms - f.gen_time_ms for f in res_batch["dispatched"]]
         exp1_summary.append({
             "target_fps": fps,
             "actual_rx_fps": round(len(res_single["dispatched"]) / 20.0, 2),
@@ -170,14 +173,18 @@ def main() -> None:
             "overhead_single_pct": round(oh_single_pct, 1),
             "overhead_batch_pct": round(oh_batch_pct, 1),
             "mean_e2e_ms": round(float(np.mean(e2e_single)), 2),
+            "mean_e2e_batch_ms": round(float(np.mean(e2e_batch)), 2),
+            "batch_k1": res_batch["batch_k_counts"].get(1, 0),
+            "batch_k2": res_batch["batch_k_counts"].get(2, 0),
+            "batch_k3": res_batch["batch_k_counts"].get(3, 0),
             "can_arbitrations": arb_cnt,
         })
 
     # =========================================================================
-    # THÍ NGHIỆM 2: KỊCH BẢN BÙNG NỔ LƯU LƯỢNG (10 RUNS x 30s)
+    # THÍ NGHIỆM 2: KỊCH BẢN BÙNG NỔ LƯU LƯỢNG (10 RUNS x 30s) - MA TRẬN 2x3
     # =========================================================================
-    print("[3/4] Chạy Kịch bản 2: Bùng nổ cảnh báo (10 lần chạy độc lập x 30s)...")
-    policies = ["FIFO", "SPQ", "AAPQ", "AAPQ_BATCH"]
+    print("[3/4] Chạy Kịch bản 2: Bùng nổ cảnh báo (10 lần chạy x 30s, đủ 6 chế độ 2x3)...")
+    policies = ["FIFO", "SPQ", "AAPQ", "FIFO_BATCH", "SPQ_BATCH", "AAPQ_BATCH"]
     n_runs = 10
     duration_s = 30.0
 
@@ -259,11 +266,110 @@ def main() -> None:
             for k, vals in agg[pol].items()
         }
 
+    # =========================================================================
+    # THÍ NGHIỆM 3: QUÁ TẢI BÃO HÒA 660 FPS (> 600 FPS CÔNG SUẤT GOM KHUNG)
+    # =========================================================================
+    print("[3b/4] Chạy Kịch bản 3: Quá tải bão hòa 660 fps (10 lần chạy, tách đóng góp AAPQ khi bật Batch)...")
+    pols_660 = ["FIFO_BATCH", "SPQ_BATCH", "AAPQ_BATCH"]
+    agg_660: Dict[str, Dict[str, List[float]]] = {
+        pol: {
+            "high_burst_mean": [], "high_burst_p95": [],
+            "med_wait_mean": [], "med_wait_p95": [],
+            "low_wait_mean": [], "low_wait_p95": [],
+        }
+        for pol in pols_660
+    }
+    for run_idx in range(n_runs):
+        rng = np.random.default_rng(2026 + run_idx * 17)
+        raw660 = generate_overload_660_workload(duration_s=duration_s, rng=rng)
+        bus660, _ = simulate_can_bus_arbitration(raw660)
+        for pol in pols_660:
+            res = run_gateway_simulation(
+                bus660, policy=pol, duration_s=duration_s, tx_interval_ms=5.0,
+                rng=np.random.default_rng(500 + run_idx),
+            )
+            disp = res["dispatched"]
+            hw = [f.dispatch_ms - f.bus_done_ms for f in disp if f.priority == 0 and is_in_burst_window(f.gen_time_ms)]
+            mw = [f.dispatch_ms - f.bus_done_ms for f in disp if f.priority == 1 and is_in_burst_window(f.gen_time_ms)]
+            lw = [f.dispatch_ms - f.bus_done_ms for f in disp if f.priority == 2 and is_in_burst_window(f.gen_time_ms)]
+            agg_660[pol]["high_burst_mean"].append(float(np.mean(hw)))
+            agg_660[pol]["high_burst_p95"].append(float(np.percentile(hw, 95)))
+            agg_660[pol]["med_wait_mean"].append(float(np.mean(mw)))
+            agg_660[pol]["med_wait_p95"].append(float(np.percentile(mw, 95)))
+            agg_660[pol]["low_wait_mean"].append(float(np.mean(lw)))
+            agg_660[pol]["low_wait_p95"].append(float(np.percentile(lw, 95)))
+
+    exp3_660_summary = {
+        pol: {
+            k: {"mean": round(float(np.mean(v)), 2), "std": round(float(np.std(v)), 2)}
+            for k, v in agg_660[pol].items()
+        }
+        for pol in pols_660
+    }
+
+    # =========================================================================
+    # THÍ NGHIỆM 4: QUÉT TẢI & TỶ LỆ MẤT KHUNG (150 .. 900 FPS)
+    # =========================================================================
+    print("[3c/4] Chạy Kịch bản 4: Quét tải 150..900 fps đánh giá tràn đệm & tỷ lệ mất khung...")
+    loss_loads = [150, 250, 400, 600, 750, 900]
+    exp4_loss_summary = []
+    for fps in loss_loads:
+        rng_l = np.random.default_rng(700 + fps)
+        raw_l = generate_steady_load_workload(duration_s=10.0, target_fps=float(fps), rng=rng_l)
+        bus_l, _ = simulate_can_bus_arbitration(raw_l)
+        row_l = {"load_fps": fps, "total_frames": len(bus_l)}
+        for pol in ["FIFO", "SPQ", "AAPQ", "AAPQ_BATCH"]:
+            res_l = run_gateway_simulation(bus_l, policy=pol, duration_s=10.0, tx_interval_ms=5.0, rng=np.random.default_rng(7))
+            drp = sum(res_l["dropped"].values())
+            row_l[f"{pol}_loss_pct"] = round(100.0 * drp / max(1, len(bus_l)), 2)
+            row_l[f"{pol}_pdr_pct"] = round(100.0 * (len(bus_l) - drp) / max(1, len(bus_l)), 2)
+        exp4_loss_summary.append(row_l)
+
+    # Lưu toàn bộ dữ liệu tái lập ra thư mục CSV (sim/results_csv/)
+    csv_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results_csv")
+    os.makedirs(csv_dir, exist_ok=True)
+    with open(os.path.join(csv_dir, "exp1_steady_load.csv"), "w", newline="", encoding="utf-8") as cf:
+        w_csv = csv.DictWriter(cf, fieldnames=list(exp1_summary[0].keys()))
+        w_csv.writeheader()
+        w_csv.writerows(exp1_summary)
+    with open(os.path.join(csv_dir, "exp2_burst_10runs_raw.csv"), "w", newline="", encoding="utf-8") as cf:
+        w_csv = csv.writer(cf)
+        w_csv.writerow(["policy", "run_idx", "seed", "high_mean_ms", "high_p95_ms", "med_mean_ms", "med_p95_ms", "low_mean_ms", "low_p95_ms"])
+        for pol in policies:
+            for r_i in range(n_runs):
+                w_csv.writerow([
+                    pol, r_i, 2026 + r_i * 17,
+                    round(agg[pol]["high_burst_mean"][r_i], 3), round(agg[pol]["high_burst_p95"][r_i], 3),
+                    round(agg[pol]["med_wait_mean"][r_i], 3), round(agg[pol]["med_wait_p95"][r_i], 3),
+                    round(agg[pol]["low_wait_mean"][r_i], 3), round(agg[pol]["low_wait_p95"][r_i], 3),
+                ])
+    with open(os.path.join(csv_dir, "exp3_overload_660_raw.csv"), "w", newline="", encoding="utf-8") as cf:
+        w_csv = csv.writer(cf)
+        w_csv.writerow(["policy", "run_idx", "seed", "high_mean_ms", "high_p95_ms", "med_mean_ms", "med_p95_ms", "low_mean_ms", "low_p95_ms"])
+        for pol in pols_660:
+            for r_i in range(n_runs):
+                w_csv.writerow([
+                    pol, r_i, 2026 + r_i * 17,
+                    round(agg_660[pol]["high_burst_mean"][r_i], 3), round(agg_660[pol]["high_burst_p95"][r_i], 3),
+                    round(agg_660[pol]["med_wait_mean"][r_i], 3), round(agg_660[pol]["med_wait_p95"][r_i], 3),
+                    round(agg_660[pol]["low_wait_mean"][r_i], 3), round(agg_660[pol]["low_wait_p95"][r_i], 3),
+                ])
+    with open(os.path.join(csv_dir, "exp4_loss_vs_load.csv"), "w", newline="", encoding="utf-8") as cf:
+        w_csv = csv.DictWriter(cf, fieldnames=list(exp4_loss_summary[0].keys()))
+        w_csv.writeheader()
+        w_csv.writerows(exp4_loss_summary)
+
     # Lưu toàn bộ số liệu định lượng ra JSON để đối chiếu minh bạch 100%
     out_json = os.path.join(os.path.dirname(os.path.abspath(__file__)), "experiment_results.json")
     with open(out_json, "w", encoding="utf-8") as f:
         json.dump(
-            {"udp_socket_verification": udp_verify, "exp1_steady_load": exp1_summary, "exp2_burst_10runs": exp2_summary},
+            {
+                "udp_socket_verification": udp_verify,
+                "exp1_steady_load": exp1_summary,
+                "exp2_burst_10runs": exp2_summary,
+                "exp3_overload_660": exp3_660_summary,
+                "exp4_loss_vs_load": exp4_loss_summary,
+            },
             f,
             indent=2,
             ensure_ascii=False,
@@ -472,6 +578,41 @@ def main() -> None:
     for fd in fig_dirs:
         fig.savefig(os.path.join(fd, "fig_exp3_starvation_classes.pdf"))
         fig.savefig(os.path.join(fd, "fig_exp3_starvation_classes.png"), dpi=300)
+    plt.close(fig)
+
+    # --- HÌNH 4: Độ sâu hàng đợi theo thời gian (Burst 225 fps) & Tỷ lệ mất khung theo tải ---
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 3.85), dpi=300)
+    for pol, lbl, col, ls, lw in [
+        ("SPQ", "SPQ - Hàng đợi Low (đơn khung)", DUT_BLACK, "-", 1.7),
+        ("AAPQ", "AAPQ - Hàng đợi Low (đơn khung)", DUT_SLATE, "--", 1.7),
+        ("AAPQ_BATCH", "AAPQ + Batch - Tổng 3 hàng đợi", DUT_NAVY, "-", 2.2),
+    ]:
+        tr_q = [(t, (qh + qm + ql) if pol == "AAPQ_BATCH" else ql) for (t, _, qh, qm, ql) in sample_traces[pol] if t <= 14.0]
+        ax1.plot([p[0] for p in tr_q], [p[1] for p in tr_q], label=lbl, color=col, linestyle=ls, linewidth=lw)
+    for bs in (1.0, 6.0, 11.0):
+        ax1.axvspan(bs, bs + 0.85, color="#E2E8F0", alpha=0.45)
+    ax1.set_xlabel("Thời gian mô phỏng (s)")
+    ax1.set_ylabel("Độ sâu hàng đợi (khung CAN)")
+    ax1.set_title("(a) Độ sâu hàng đợi theo thời gian (Burst 225 fps)")
+    ax1.grid(True)
+    ax1.legend(frameon=True, fontsize=8.0, loc="upper right")
+
+    lx = [r["load_fps"] for r in exp4_loss_summary]
+    ax2.plot(lx, [r["FIFO_loss_pct"] for r in exp4_loss_summary], marker="o", color=DUT_BLACK, linestyle="--", linewidth=1.7, label="FIFO / SPQ / AAPQ (K=1, 200 fps)")
+    ax2.plot(lx, [r["AAPQ_BATCH_loss_pct"] for r in exp4_loss_summary], marker="s", color=DUT_NAVY, linestyle="-", linewidth=2.2, label="AAPQ + Batch (K<=3, 600 fps)")
+    ax2.axvline(200, color=DUT_SLATE, linestyle=":", linewidth=1.2)
+    ax2.axvline(600, color=DUT_NAVY, linestyle=":", linewidth=1.2)
+    ax2.set_xlabel("Tải đầu vào CAN (khung/s)")
+    ax2.set_ylabel("Tỷ lệ mất khung do tràn đệm (%)")
+    ax2.set_title("(b) Tỷ lệ mất khung theo tải đầu vào (150–900 fps)")
+    ax2.set_ylim(-2, 85)
+    ax2.grid(True)
+    ax2.legend(frameon=True, fontsize=8.0, loc="upper left")
+
+    fig.tight_layout(pad=1.2)
+    for fd in fig_dirs:
+        fig.savefig(os.path.join(fd, "fig_exp4_queue_and_loss.pdf"))
+        fig.savefig(os.path.join(fd, "fig_exp4_queue_and_loss.png"), dpi=300)
     plt.close(fig)
 
     print("\n=== TỔNG HỢP KẾT QUẢ CHÍNH (TRUNG BÌNH 10 LẦN CHẠY) ===")

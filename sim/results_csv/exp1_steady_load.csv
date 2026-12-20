@@ -1,0 +1,5 @@
+target_fps,actual_rx_fps,pdr_pct,app_throughput_kbps,wire_kbps_single,wire_kbps_batch,udp_rate_single,udp_rate_batch,overhead_single_pct,overhead_batch_pct,mean_e2e_ms,mean_e2e_batch_ms,batch_k1,batch_k2,batch_k3,can_arbitrations
+20,20.0,100.0,5.12,15.04,15.04,20.0,20.0,91.5,91.5,4.43,4.43,400,0,0,0
+50,50.0,100.0,12.8,37.6,35.04,50.0,46.0,91.5,90.9,4.93,4.53,840,80,0,0
+100,100.0,100.0,25.6,75.2,62.59,100.0,80.3,91.5,89.8,5.59,4.64,1212,394,0,0
+150,150.0,100.0,38.4,112.8,89.22,150.0,113.2,91.5,89.2,7.19,4.92,1635,519,109,0
