@@ -1,6 +1,7 @@
 #include <driver/twai.h>
 #include <WiFi.h>
 #include <WiFiUdp.h>
+#include <esp_cpu.h>
 #include <esp_wifi.h>
 #include <Preferences.h>
 #include <Wire.h>
@@ -48,10 +49,22 @@ enum PolicyMode : uint8_t {
   POL_FIFO = 0,
   POL_SPQ  = 1,
   POL_AAPQ = 2,
-  POL_AAPQ_BATCH = 3
+  POL_AAPQ_BATCH = 3,
+  POL_RL_AAPQ = 4
 };
 
-static const char* POLICY_NAMES[4] = {"FIFO", "SPQ", "AAPQ", "AAPQ"};
+static const char* POLICY_NAMES[5] = {"FIFO", "SPQ", "AAPQ", "AAPQ+Batch", "RL-AAPQ"};
+
+// Bang policy 54 byte huan luyen tu Tabular Q-Learning (sim/train_rl_aapq.py)
+// 6 hanh dong: {K_max, alpha_scale_med_low, guard_deadline_ms}
+static const uint8_t RL_ACT_K[6]     = {1, 2, 3, 3, 3, 3};
+static const float   RL_ACT_ASC[6]   = {1.00f, 1.00f, 0.35f, 0.80f, 1.25f, 2.20f};
+static const float   RL_ACT_GUARD[6] = {7.5f,  7.5f,  5.0f,  6.5f,  7.5f,  9.0f};
+static const uint8_t RL_POLICY_LUT[54] = {
+  5, 2, 4, 4, 4, 4, 3, 1, 3, 3, 1, 2, 4, 4, 4, 4, 4, 3,
+  1, 3, 1, 1, 4, 4, 4, 1, 3, 4, 4, 2, 4, 4, 4, 4, 4, 2,
+  2, 4, 0, 2, 2, 2, 2, 3, 5, 4, 2, 2, 2, 2, 2, 2, 2, 4,
+};
 
 struct QueuedFrame {
   int64_t  bus_done_us;
@@ -138,12 +151,18 @@ uint8_t  lastBurstToken    = 0;
 bool     nodeBurstObserved = false;
 
 // Selective Retry cho lop High
-uint8_t  retryBuf[64];
-size_t   retryLen      = 0;
-uint32_t retrySeq      = 0;
-int64_t  retrySentUs   = 0;
-uint8_t  retriesLeft   = 0;
-uint32_t lastAckedSeq  = 0;
+// Up to four 5 ms slots can have outstanding High datagrams in 15 ms.
+static constexpr uint8_t RETRY_CAP = 8;
+struct PendingRetry {
+  uint8_t packet[64];
+  size_t len;
+  uint32_t seq;
+  int64_t sentUs;
+};
+PendingRetry pendingRetries[RETRY_CAP] = {};
+static constexpr uint8_t RL_ACTION_SLOTS = 5;
+uint8_t rlSlotsLeft = 0;
+uint8_t rlAction = 0;
 
 int64_t       nextSlotUs       = 0;
 unsigned long lastAlarmMs      = 0;
@@ -231,10 +250,11 @@ int8_t whitelistPriority(uint16_t canId) {
 }
 
 void switchPolicy(uint8_t newPol) {
-  if (newPol > POL_AAPQ_BATCH || newPol == currentPolicy) return;
+  if (newPol > POL_RL_AAPQ || newPol == currentPolicy) return;
   qFifo.clear();
   for (int c = 0; c < 3; c++) qPrio[c].clear();
-  retriesLeft = 0;
+  for (auto& retry : pendingRetries) retry.len = 0;
+  rlSlotsLeft = 0;
   currentPolicy = newPol;
   dirtyDisplay = true;
   lastDrawMs = 0;
@@ -295,13 +315,13 @@ void injectStressFrame(uint16_t cid, int8_t prio, int64_t nowUs) {
   }
 }
 
-bool popOneAapq(int64_t nowUs, QueuedFrame& out) {
+bool popOneAapq(int64_t nowUs, QueuedFrame& out, float guardMs = GUARD_DEADLINE_MS, float alphaScale = 1.0f) {
   if (qPrio[0].empty() && qPrio[1].empty() && qPrio[2].empty()) return false;
 
   // Chot chan Deadline Guard: bao ve High < 25ms
   if (!qPrio[0].empty()) {
     float waitH = (float)(nowUs - qPrio[0].front().bus_done_us) / 1000.0f;
-    if (waitH >= GUARD_DEADLINE_MS) {
+    if (waitH >= guardMs) {
       out = qPrio[0].pop();
       return true;
     }
@@ -313,7 +333,7 @@ bool popOneAapq(int64_t nowUs, QueuedFrame& out) {
     if (!qPrio[c].empty()) {
       float waitMs = (float)(nowUs - qPrio[c].front().bus_done_us) / 1000.0f;
       if (waitMs < 0.0f) waitMs = 0.0f;
-      float alpha = ALPHA_RATE[c];
+      float alpha = ALPHA_RATE[c] * ((c == 0) ? 1.0f : alphaScale);
       // Adaptive alpha khi hàng đợi dồn > 32 gói để giữ hàng đợi Low/Med dưới 1/3 dung lượng
       size_t qlen = qPrio[c].size();
       if (qlen > 32) {
@@ -334,6 +354,24 @@ bool popOneAapq(int64_t nowUs, QueuedFrame& out) {
   return true;
 }
 
+static uint64_t rlInferCyclesSum = 0;
+static uint32_t rlInferCalls = 0;
+static inline uint32_t readCpuCycles() {
+  return (uint32_t)esp_cpu_get_cycle_count();
+}
+
+uint8_t rlSelectAction(int64_t nowUs) {
+  size_t qh = qPrio[0].size(), qm = qPrio[1].size(), ql = qPrio[2].size();
+  float wh = (qh > 0) ? (float)(nowUs - qPrio[0].front().bus_done_us) / 1000.0f : 0.0f;
+  float wl = (ql > 0) ? (float)(nowUs - qPrio[2].front().bus_done_us) / 1000.0f : 0.0f;
+  uint8_t bh = (qh == 0) ? 0 : ((qh > 4 || wh >= 7.5f) ? 2 : 1);
+  uint8_t bm = (qm == 0) ? 0 : ((qm >= 16) ? 2 : 1);
+  uint8_t bl = (ql == 0) ? 0 : ((ql >= 16 || wl >= 100.0f) ? 2 : 1);
+  uint8_t br = ((wifiOneWayMs * 2.0f >= 4.0f) || (qh + qm + ql >= 20)) ? 1 : 0;
+  uint8_t idx = (uint8_t)(((bh * 3 + bm) * 3 + bl) * 2 + br);
+  return RL_POLICY_LUT[idx < 54 ? idx : 0];
+}
+
 int dequeueBatch(int64_t nowUs, QueuedFrame outBatch[MAX_BATCH_K]) {
   if (currentPolicy == POL_FIFO) {
     if (qFifo.empty()) return 0;
@@ -351,9 +389,24 @@ int dequeueBatch(int64_t nowUs, QueuedFrame outBatch[MAX_BATCH_K]) {
   }
 
   int maxK = (currentPolicy == POL_AAPQ_BATCH) ? MAX_BATCH_K : 1;
+  float guardMs = GUARD_DEADLINE_MS;
+  float alphaScale = 1.0f;
+  if (currentPolicy == POL_RL_AAPQ) {
+    if (rlSlotsLeft == 0) {
+      uint32_t c0 = readCpuCycles();
+      rlAction = rlSelectAction(nowUs);
+      rlInferCyclesSum += (uint32_t)(readCpuCycles() - c0);
+      rlInferCalls++;
+      rlSlotsLeft = RL_ACTION_SLOTS;
+    }
+    rlSlotsLeft--;
+    maxK = RL_ACT_K[rlAction];
+    alphaScale = RL_ACT_ASC[rlAction];
+    guardMs = RL_ACT_GUARD[rlAction];
+  }
   int n = 0;
   for (int i = 0; i < maxK; i++) {
-    if (!popOneAapq(nowUs, outBatch[n])) break;
+    if (!popOneAapq(nowUs, outBatch[n], guardMs, alphaScale)) break;
     n++;
   }
   return n;
@@ -598,11 +651,14 @@ void sendBatchUdp(const QueuedFrame batch[MAX_BATCH_K], int count, int64_t nowUs
   sendUdpTargets(pkt, pos);
 
   if (hasHigh && serverLocked) {
-    memcpy(retryBuf, pkt, pos);
-    retryLen    = pos;
-    retrySeq    = udpSeqNum;
-    retrySentUs = nowUs;
-    retriesLeft = 1;
+    for (auto& retry : pendingRetries) {
+      if (retry.len != 0) continue;
+      memcpy(retry.packet, pkt, pos);
+      retry.len = pos;
+      retry.seq = udpSeqNum;
+      retry.sentUs = nowUs;
+      break;
+    }
   }
 }
 
@@ -630,8 +686,9 @@ void pollUdpAck(int64_t nowUs) {
       lastServerAckMs = millis();
 
       uint32_t ackSeq = readU32BE(&buf[2]);
-      if (ackSeq > lastAckedSeq) lastAckedSeq = ackSeq;
-      if (retriesLeft > 0 && ackSeq >= retrySeq) retriesLeft = 0;
+      for (auto& retry : pendingRetries) {
+        if (retry.len != 0 && ackSeq == retry.seq) retry.len = 0;
+      }
 
       uint64_t echoUs = readU64BE(&buf[6]);
       if (echoUs > 0 && (uint64_t)nowUs > echoUs) {
@@ -646,7 +703,7 @@ void pollUdpAck(int64_t nowUs) {
       }
 
       uint8_t polCmd = buf[14];
-      if (polCmd <= POL_AAPQ_BATCH && polCmd != currentPolicy) {
+      if (polCmd <= POL_RL_AAPQ && polCmd != currentPolicy) {
         switchPolicy(polCmd);
       }
 
@@ -712,6 +769,7 @@ void handleSerialCmd() {
       else if (p == "SPQ") switchPolicy(POL_SPQ);
       else if (p == "AAPQ") switchPolicy(POL_AAPQ);
       else if (p == "AAPQ_BATCH") switchPolicy(POL_AAPQ_BATCH);
+      else if (p == "RL_AAPQ" || p == "RL-AAPQ") switchPolicy(POL_RL_AAPQ);
     } else if (serialCmdBuf == "TESTBEEP") {
       Serial.println("[TEST] Kich hoat coi ACTIVE LOW trong 600ms...");
       noTone(BUZZER_PIN);
@@ -968,12 +1026,13 @@ void loop() {
 
   // 3. Kiem tra ACK UDP tu Laptop Server + Selective Retry cho goi High (Slide 17)
   pollUdpAck(nowUs);
-  if (retriesLeft > 0 && (nowUs - retrySentUs) >= 15000LL) {
-    if (lastAckedSeq < retrySeq && udpReady && WiFi.status() == WL_CONNECTED && serverLocked) {
-      sendUdpTargets(retryBuf, retryLen);
+  for (auto& retry : pendingRetries) {
+    if (retry.len == 0 || nowUs - retry.sentUs < 15000LL) continue;
+    if (udpReady && WiFi.status() == WL_CONNECTED && serverLocked) {
+      sendUdpTargets(retry.packet, retry.len);
       retxCount++;
     }
-    retriesLeft = 0;
+    retry.len = 0;
   }
 
   // 4. Discovery beacon (khi chua thay Server) & Thong ke Gateway "ST" moi 200ms
@@ -1022,6 +1081,12 @@ void loop() {
                   (unsigned long)cst.tx_error_counter, (unsigned long)cst.rx_error_counter,
                   (unsigned long)filteredOutCount,
                   (WiFi.status() == WL_CONNECTED) ? (serverLocked ? "UDP-OK" : "Cho-Web") : "Chua-WiFi");
+    if (rlInferCalls > 0) {
+      Serial.printf("[RL-PROF] calls=%lu avg_cyc=%lu avg_us=%.3f\n",
+                    (unsigned long)rlInferCalls,
+                    (unsigned long)(rlInferCyclesSum / rlInferCalls),
+                    (float)(rlInferCyclesSum / rlInferCalls) / 160.0f);
+    }
   }
 
   if (qPrio[0].empty() && qPrio[1].empty() && qPrio[2].empty() && qFifo.empty()) {

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import collections
 import json
+import os
 import socket
 import struct
 import subprocess
@@ -37,7 +38,7 @@ UDP_HOST = "127.0.0.1"
 UDP_PORT = 19555
 HTTP_PORT = 8050
 
-POLICY_TO_CODE = {"FIFO": 0, "SPQ": 1, "AAPQ": 3, "AAPQ_BATCH": 3}
+POLICY_TO_CODE = {"FIFO": 0, "SPQ": 1, "AAPQ": 3, "AAPQ_BATCH": 3, "RL_AAPQ": 4}
 CODE_TO_POLICY = {v: k for k, v in POLICY_TO_CODE.items()}
 
 NODE_LABELS = {
@@ -218,9 +219,14 @@ def decode_hw_payload(can_id: int, payload: bytes) -> str:
 
 def gateway_emulator_loop() -> None:
     """Luồng mô phỏng các Node CAN phát tin + Gateway lọc ID, lập lịch & bắn gói UDP thật."""
+    from train_rl_aapq import ACTION_SLOTS, INITIAL_RTT_MS, apply_action, encode_state
+
+    with open(os.path.join(os.path.dirname(__file__), "rl_policy_lut.json"), encoding="utf-8") as f:
+        rl_policy = json.load(f)["policy_lut"]
+    rl_slot = 0
     tx_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     rng = np.random.default_rng(2026)
-    sched = GatewayScheduler(policy=STATE.policy, guard_deadline_ms=7.5)
+    sched = GatewayScheduler(policy="AAPQ_BATCH" if STATE.policy == "RL_AAPQ" else STATE.policy)
     current_pol = STATE.policy
     seq_num = 0
     t_sim_ms = 0.0
@@ -245,7 +251,8 @@ def gateway_emulator_loop() -> None:
         was_burst = in_burst
 
         if desired_pol != current_pol:
-            sched = GatewayScheduler(policy=desired_pol, guard_deadline_ms=7.5)
+            sched = GatewayScheduler(policy="AAPQ_BATCH" if desired_pol == "RL_AAPQ" else desired_pol)
+            rl_slot = 0
             current_pol = desired_pol
 
         # Sinh các khung CAN trong khoảng 20 ms (4 khe truyền x 5 ms -> C = 200 pps)
@@ -279,6 +286,11 @@ def gateway_emulator_loop() -> None:
                     )
                     sched.enqueue(frame)
 
+            if current_pol == "RL_AAPQ":
+                if rl_slot == 0:
+                    state = encode_state(sched, t_sim_ms + 0.5, INITIAL_RTT_MS)
+                    apply_action(sched, rl_policy[state])
+                rl_slot = (rl_slot + 1) % ACTION_SLOTS
             batch = sched.dequeue_batch(t_sim_ms + 0.5)
             if batch:
                 seq_num += 1
@@ -1032,7 +1044,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       <div class="segmented-control" role="group" aria-label="Thuật toán lập lịch">
         <button class="seg-btn" id="pol-FIFO" onclick="setPol('FIFO')">FIFO</button>
         <button class="seg-btn" id="pol-SPQ" onclick="setPol('SPQ')">SPQ (Chung 2026)</button>
-        <button class="seg-btn active" id="pol-AAPQ" onclick="setPol('AAPQ')">AAPQ (Đề xuất)</button>
+        <button class="seg-btn active" id="pol-AAPQ" onclick="setPol('AAPQ')">AAPQ</button>
+        <button class="seg-btn" id="pol-RL_AAPQ" onclick="setPol('RL_AAPQ')">RL-AAPQ (AI)</button>
       </div>
       <button class="btn-burst" id="btn-burst" onclick="triggerBurst()">
         <span class="burst-dot"></span>
@@ -1349,7 +1362,7 @@ window.addEventListener('resize', () => drawChart(lastHist));
 function refresh() {
   fetch('/api/state').then(r => r.json()).then(d => {
     // 1. Controls
-    ['FIFO', 'SPQ', 'AAPQ'].forEach(p => {
+    ['FIFO', 'SPQ', 'AAPQ', 'RL_AAPQ'].forEach(p => {
       const el = document.getElementById('pol-' + p);
       if (el) el.classList.toggle('active', (p === 'AAPQ') ? (d.policy === 'AAPQ_BATCH' || d.policy === 'AAPQ') : (d.policy === p));
     });
@@ -1481,7 +1494,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             qs = parse_qs(parsed.query)
             now_m = time.monotonic()
             with STATE.lock:
-                if "policy" in qs and qs["policy"][0] in ("FIFO", "SPQ", "AAPQ", "AAPQ_BATCH"):
+                if "policy" in qs and qs["policy"][0] in POLICY_TO_CODE:
                     STATE.policy = qs["policy"][0]
                     STATE.class_waits[0].clear()
                     STATE.class_waits[1].clear()

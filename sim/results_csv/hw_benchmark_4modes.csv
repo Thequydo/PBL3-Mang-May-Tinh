@@ -1,0 +1,5 @@
+mode,duration_s,udp_expected,udp_rx_ok,udp_lost,udp_crc_bad,udp_pdr_pct,can_frames_rx,can_dropped_gw,rx_vs_rx_plus_gw_drops_pct,rx_fps,k1_pkts,k2_pkts,k3_pkts,high_mean_ms,high_p95_ms,high_exceed_25ms,med_p95_ms,low_p95_ms
+FIFO,20.0,3998,3998,0,0,100.0,3998,32,99.21,199.9,3998,0,0,1672.29,3184.93,3043,3145.62,3156.38
+SPQ,20.0,4000,4000,0,0,100.0,4000,453,89.83,200.0,4000,0,0,6.27,10.7,0,3968.62,3.8
+AAPQ_BATCH,20.0,3992,3992,0,0,100.0,4805,0,100.0,240.2,3282,607,103,4.23,6.3,0,6.27,6.8
+RL_AAPQ,20.0,3911,3911,0,0,100.0,4737,0,100.0,236.8,3134,728,49,3.95,6.0,0,7.68,13.0

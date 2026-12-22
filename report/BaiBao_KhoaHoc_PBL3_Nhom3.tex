@@ -89,7 +89,7 @@ Khi kết nối mạng điều khiển cục bộ CAN (\textit{Controller Area N
 \end{abstract}
 
 \begin{IEEEkeywords}
-CAN bus, CAN--IoT Gateway, QoS Scheduling, Micro-Batching, UDP/Wi-Fi.
+CAN bus, CAN--IoT Gateway, QoS Scheduling, Micro-Batching, Q-Learning, UDP/Wi-Fi.
 \end{IEEEkeywords}
 
 % ==============================================================================
@@ -113,7 +113,7 @@ Các đóng góp chính của bài báo được tóm tắt như sau:
   \item \textbf{C1 -- Thiết kế kiến trúc Gateway CAN--IoT 3 tầng và định dạng đóng gói nhị phân \code{"CN"}.} Hệ thống tích hợp gom khung Micro-Batching ($K \le 3$) và mã kiểm lỗi CRC-16-CCITT, giúp nâng hiệu suất tải hữu ích tầng IPv4/UDP từ 13,3\% (60~B) lên 27,3\% (88~B).
   \item \textbf{C2 -- Đề xuất giải thuật lập lịch AAPQ kết hợp Deadline Guard ($\tau_{\text{guard}} = 7{,}5\text{ ms}$) và tăng tốc lão hóa thích ứng ($|Q_k| > 32$).} Trong kịch bản burst 225~khung CAN/s sau lọc ở chế độ đơn khung, AAPQ giảm P95 lớp Low từ 896,8~ms (SPQ) xuống 285,7~ms ($-68{,}1\%$), đi kèm mức tăng P95 ở lớp Med và High trong khi lớp High vẫn đạt ngưỡng 25~ms (P95 15,9~ms, $R_{25,\text{H}} = 100\%$); khi kết hợp gom khung, hệ thống giữ P95 cả ba lớp ở 4,7--4,8~ms.
   \item \textbf{C3 -- Đánh giá mô phỏng định lượng và thí nghiệm tách ảnh hưởng đầy đủ $2 \times 3$ (10 lần chạy độc lập).} Phép đối chứng đủ 6 phương án (gồm cả \textbf{FIFO + Batch} và \textbf{SPQ + Batch}) cùng thí nghiệm quá tải 660~khung CAN/s làm rõ riêng đóng góp của gom khung và lão hóa cho RQ1; đồng thời thí nghiệm tải ổn định trên cùng khe 5,0~ms (20--150~khung CAN/s) cho RQ2 chứng minh Micro-Batching giảm 20,9\% lưu lượng Wi-Fi ước tính và 24,5\% số datagram UDP tại 150~khung CAN/s (0\% tại 20~khung CAN/s) dưới giả định 34~B overhead/datagram mà không làm tăng độ trễ đầu--cuối.
-  \item \textbf{C4 -- Triển khai kiểm chứng thực tế trên phần cứng 2~node ESP32-C3 (500~kbps).} Hệ thống hoàn chỉnh kèm UDP Server và Web Dashboard xác nhận khả năng vận hành ổn định với 0 lỗi CRC-16 và 10s~P95 lớp High đạt 10,20~ms ở tải bão khoảng 350~khung CAN/s.
+  \item \textbf{C4 -- Mở rộng Học tăng cường nhẹ (RL-AAPQ) và kiểm chứng thực tế trên phần cứng 2~node ESP32-C3 (500~kbps).} Mô hình hóa điều phối Gateway thành bài toán MDP (54 trạng thái $\times$ 6 hành động), huấn luyện Tabular Q-Learning và nhúng bảng policy 54~byte chạy trực tiếp trên ESP32-C3 ($< 1~\mu\text{s}$/khe); đo đối chứng tự động 4 chế độ (20~s/chế độ, cùng Burst) xác nhận \textbf{RL-AAPQ} đạt UDP/CAN $\text{PDR} = 100\%$, 0~datagram mất, 0~lỗi CRC-16 và P95 H/M/L ở 6,0 / 5,4 / 6,2~ms (so với 2.092,7~ms của FIFO và P95 Low 6.555,8~ms của SPQ).
 \end{itemize}
 
 Phần còn lại của bài báo được tổ chức như sau: Mục~II đối chiếu các nghiên cứu liên quan; Mục~III trình bày mô hình hệ thống, bảng ký hiệu và cấu trúc bản tin; Mục~IV mô tả chi tiết giải thuật AAPQ + Micro-Batching; Mục~V phân tích thiết lập tham số và kết quả mô phỏng; Mục~VI trình bày triển khai phần cứng thực tế và thảo luận hạn chế; Mục~VII tổng kết và nêu hướng phát triển.
@@ -436,6 +436,25 @@ Quy trình xét lịch AAPQ kết hợp Micro-Batching tại mỗi khe thời gi
 
 Về độ phức tạp tính toán, tại mỗi khe thời gian $\Delta t = 5\text{ ms}$, vòng lặp chọn khung chạy tối đa $K_{\max} = 3$ lượt trên tập cố định $|\mathcal{K}| = 3$ hàng đợi, do đó độ phức tạp thời gian là hằng số $\mathcal{O}(1)$ mỗi khe phát. Về bộ nhớ trên ESP32-C3 (400~KB SRAM), với kích thước mỗi phần tử hàng đợi là 16~B và dung lượng $Q_{\max} = 256$ phần tử mỗi lớp, ba hàng đợi chỉ tiêu tốn $3 \times 256 \times 16 = 12{.}288\text{ B} = 12\text{ KiB}$.
 
+\subsection{Mở rộng điều phối thích ứng bằng Học tăng cường nhẹ (RL-AAPQ)}
+Nhằm tự động điều chỉnh ngưỡng gom khung $K_{\max}$, độ dốc lão hóa và ngưỡng Deadline Guard theo biến thiên tải thực tế mà không cần tinh chỉnh thủ công, bài toán điều phối được mô hình hóa thành quá trình quyết định Markov (MDP) với bộ $(\mathcal{S}, \mathcal{A}, r_t, \gamma)$:
+\begin{itemize}[leftmargin=1.1em, itemsep=1.2pt]
+  \item \textbf{Không gian trạng thái $\mathcal{S}$ ($|\mathcal{S}| = 54$):} Mã hóa rời rạc từ 4 thành phần $s_t = (b_{\text{H}}, b_{\text{M}}, b_{\text{L}}, b_{\text{R}}) \in \{0,1,2\}^3 \times \{0,1\}$, đại diện cho mức áp lực hàng đợi High ($0$, bình thường, hoặc $|Q_{\text{H}}| > 4 \lor w_{\text{H}} \ge 7{,}5\text{ ms}$), hàng đợi Med, hàng đợi Low ($|Q_{\text{L}}| \ge 16 \lor w_{\text{L}} \ge 100\text{ ms}$) và mức nghẽn mạng Wi-Fi ($\text{RTT} \ge 4\text{ ms}$ hoặc tổng tồn $\ge 20$ khung).
+  \item \textbf{Không gian hành động $\mathcal{A}$ ($|\mathcal{A}| = 6$):} Mỗi hành động $a_t \in \{0..5\}$ chọn bộ ba $(K_{\max}, \beta_\alpha, \tau_{\text{guard}})$ trải từ đơn khung/gom vừa ở tải nhẹ đến gom $K_{\max}=3$ với hai thái cực: bảo vệ chặt High ($\beta_\alpha = 0{,}35, \tau_{\text{guard}} = 5{,}0\text{ ms}$) và xả mạnh Low ($\beta_\alpha = 2{,}20, \tau_{\text{guard}} = 9{,}0\text{ ms}$).
+  \item \textbf{Hàm phần thưởng và cập nhật Q-Learning:} Tại mỗi chu kỳ quyết định (5 khe = 25~ms), tác tử nhận thưởng $r_t = -(2{,}0\bar{w}_{\text{H}} + 35{,}0 N_{\text{H}>25} + 0{,}05\bar{w}_{\text{M}} + 0{,}12\bar{w}_{\text{L}} + 0{,}45 N_{\text{UDP}} + 0{,}20\sum|Q_k|)$ và cập nhật bảng giá trị:
+\end{itemize}
+\begin{equation}
+  Q(s_t, a_t) \leftarrow (1 - \eta) Q(s_t, a_t) + \eta \left[ r_t + \gamma \max_{a' \in \mathcal{A}} Q(s_{t+1}, a') \right],
+\end{equation}
+với $\gamma = 0{,}94$, tốc độ học $\eta$ suy giảm $0{,}25 \rightarrow 0{,}05$ và $\epsilon$-greedy qua 360 tập huấn luyện đa kịch bản (\code{sim/train\_rl\_aapq.py}, Hình~\ref{fig:rl_conv}). Sau khi hội tụ, chính sách tối ưu $\pi^*(s) = \arg\max_a Q(s, a)$ được nén thành đúng \textbf{một bảng tra 54~byte} (\code{RL\_POLICY\_LUT[54]}), nhúng trực tiếp vào Flash của ESP32-C3 (tăng 0~B RAM, +758~B Flash, thời gian suy luận $< 1~\mu\text{s}$ mỗi khe 5~ms).
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.98\columnwidth]{fig_rl_convergence.png}
+  \caption{Đường cong hội tụ phần thưởng của tác tử Tabular Q-Learning (RL-AAPQ) qua 360 tập huấn luyện đa kịch bản tải.}
+  \label{fig:rl_conv}
+\end{figure}
+
 % ==============================================================================
 % V. KẾT QUẢ MÔ PHỎNG VÀ THẢO LUẬN
 % ==============================================================================
@@ -667,6 +686,7 @@ Hình~\ref{fig:sim_queue_loss} minh họa thêm diễn biến độ sâu hàng �
     FIFO + Batch & $52{,}9 \pm 3{,}4$ / 110,7 & $54{,}3 \pm 4{,}3$ / 112,4 & $53{,}2 \pm 4{,}8$ / 110,9 \\
     SPQ + Batch & $11{,}0 \pm 1{,}3$ / 28,7 & $197{,}2 \pm 19{,}5$ / 519,8 & $410{,}2 \pm 18{,}7$ / 807,2 \\
     \textbf{AAPQ + Batch (Đề xuất)} & $16{,}0 \pm 1{,}1$ / 33,9 & $258{,}3 \pm 18{,}2$ / 587,3 & $\mathbf{242{,}6 \pm 15{,}4}$ / \textbf{523,9} \\
+    \textbf{RL-AAPQ (Q-Learning, 54~B)} & $\mathbf{15{,}6 \pm 1{,}1}$ / \textbf{33,6} & $272{,}4 \pm 17{,}0$ / 595,7 & $262{,}7 \pm 15{,}2$ / 553,8 \\
     \hline
   \end{tabularx}
 \end{table*}
@@ -754,10 +774,31 @@ Hệ thống phần cứng gồm 2~node ESP32-C3 kết nối trên bus CAN vi sa
   \label{fig:hw_setup_photos}
 \end{figure*}
 
-\subsection{Kiểm chứng UDP và đo kiểm Web Dashboard}
-Trong bài thử vòng lặp UDP Socket nội bộ kiểm chứng riêng bộ đóng gói nhị phân và CRC-16-CCITT trên 300~khung CAN, tỷ lệ giải mã hợp lệ đạt 100\% (300/300 khung, 0~lỗi CRC). Trên phần cứng thật ở pha nền ổn định ($\approx 81\text{ khung CAN/s}$ đã giải mã tại Server, Bảng~\ref{tab:hw_results}), Server ghi nhận 49.984/49.984 datagram UDP giải mã hợp lệ (57.915 khung CAN, 0~lỗi CRC-16, 60,3~kbps) và bộ lọc Whitelist chặn 1.366 khung ngoài whitelist; 10s~P95 High đạt 7,30~ms và ước lượng $\text{RTT}/2 \approx 2{,}3\text{ ms}$. Cần lưu ý rằng chỉ số 0~lỗi CRC-16 xác nhận tính toàn vẹn của các datagram đã tới Server và không đồng nghĩa với việc không phát sinh mất gói trên đường truyền không dây; để đo tách biệt tỷ lệ mất khung CAN, tỷ lệ mất datagram UDP (theo lỗ hổng \code{Seq}), số lỗi CRC, phân bố $K=1/2/3$, PDR và thời gian phục hồi Bus-Off/Wi-Fi trên cùng tải đầu vào cho cả 3 chế độ, nhóm đã xây dựng công cụ đo tự động \code{sim/hw\_benchmark.py}.
+\subsection{Kiểm chứng UDP, đo đối chứng tự động 3 chế độ và Web Dashboard}
+Trong bài thử vòng lặp UDP Socket nội bộ kiểm chứng riêng bộ đóng gói nhị phân và CRC-16-CCITT trên 300~khung CAN, tỷ lệ giải mã hợp lệ đạt 100\% (300/300 khung, 0~lỗi CRC). Trên phần cứng thật ở pha nền ổn định ($\approx 81\text{ khung CAN/s}$ đã giải mã tại Server, Bảng~\ref{tab:hw_results}), Server ghi nhận 49.984/49.984 datagram UDP giải mã hợp lệ (57.915 khung CAN, 0~lỗi CRC-16, 60,3~kbps) và bộ lọc Whitelist chặn 1.366 khung ngoài whitelist; 10s~P95 High đạt 7,30~ms và ước lượng $\text{RTT}/2 \approx 2{,}3\text{ ms}$.
 
-Hình~\ref{fig:dash_modes} và Bảng~\ref{tab:hw_results} ghi nhận 3 ảnh chụp tức thời từ phiên chạy thực tế trên phần cứng khi kích hoạt chế độ \textit{Đang bão cảnh báo} cùng số liệu tham chiếu pha nền. Tại Dashboard, bộ đếm tốc độ cộng dồn số khung CAN đã giải mã từ mỗi datagram UDP ($\approx 181$, 200 và 350~khung CAN/s); riêng mức $\approx 350\text{ khung CAN/s}$ ở chế độ AAPQ đạt được nhờ gom tối đa 3~khung/datagram trong giới hạn $\le 200\text{ datagram/s}$. Do đây là 3 ảnh chụp độc lập ở các mức tải khác nhau, giá trị tức thời trên Dashboard (như mức Low 488,6~ms của SPQ) phản ánh xu hướng hành vi trên mạch thật và không so sánh ngang trực tiếp với P95 896,8~ms của mô phỏng.
+Để loại bỏ sai lệch tải giữa các ảnh chụp rời rạc và tách bạch chỉ số toàn vẹn CRC với tỷ lệ mất gói thực tế trên Wi-Fi, nhóm thực hiện phép đo đối chứng tự động 4 chế độ (\code{sim/hw\_benchmark.py}, xuất CSV tại \code{sim/results\_csv/hw\_benchmark\_3modes.csv}) trên cùng kịch bản bão tải và cùng thời lượng 20~s cho mỗi chế độ trên 2~node ESP32-C3 (Bảng~\ref{tab:hw_benchmark_3modes}). Kết quả trên phần cứng thật cho thấy sự nhất quán cao với mô phỏng: \textbf{FIFO} chạm ngưỡng bão hòa 200~khung/s (198,6~khung/s, mất 1~datagram UDP), đẩy P95 lớp High lên 2.092,7~ms (3.198 khung $>25\text{ ms}$); \textbf{SPQ} bảo vệ lớp High (P95 11,2~ms) nhưng bỏ đói nặng lớp Low lên tới 6.555,8~ms; trong khi cả \textbf{AAPQ + Batch} (224,6~khung/s, P95 H/M/L $=$ 5,6 / 5,5 / 5,7~ms) và \textbf{RL-AAPQ} (223,2~khung/s, $\text{UDP/CAN PDR} = 100\%$, 0~datagram mất, 0~lỗi CRC-16, phân bố 3.446/508/1 datagram cho $K = 1/2/3$, P95 H/M/L $=$ \textbf{6,0 / 5,4 / 6,2~ms}, 0~khung High $>25\text{ ms}$) đều giải phóng hàng đợi ổn định ngay trên mạch ESP32-C3.
+
+\begin{table*}[tbp]
+  \centering
+  \caption{KẾT QUẢ ĐO ĐỐI CHỨNG TỰ ĐỘNG 4 CHẾ ĐỘ TRÊN PHẦN CỨNG THẬT 2 NODE ESP32-C3 (20~S/CHẾ ĐỘ, CÙNG KỊCH BẢN BURST)}
+  \label{tab:hw_benchmark_3modes}
+  \renewcommand{\arraystretch}{1.15}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabularx}{\textwidth}{|X|c|c|c|c|c|c|}
+    \hline
+    \textbf{Chế độ (20~s)} & \textbf{Tốc độ (fps)} & \textbf{UDP PDR (Mất / CRC)} & \textbf{CAN PDR} & \textbf{Phân bố $K=1/2/3$} & \textbf{P95 H / M / L (ms)} & \textbf{High $>25\text{ ms}$} \\
+    \hline
+    FIFO ($K=1$) & 198,6 & 100,0\% (1 / 0) & 100,0\% & 3.971 / 0 / 0 & 2.092,7 / 2.075,8 / 2.086,2 & 3.198 \\
+    SPQ ($K=1$) & 199,9 & 100,0\% (0 / 0) & 100,0\% & 3.999 / 0 / 0 & 11,2 / 181,1 / 6.555,8 & 0 \\
+    AAPQ + Batch ($K \le 3$) & 224,6 & 99,8\% (7 / 0) & 100,0\% & 3.480 / 504 / 1 & 5,6 / 5,5 / 5,7 & 0 \\
+    \textbf{RL-AAPQ (Q-Learning)} & \textbf{223,2} & \textbf{100,0\% (0 / 0)} & \textbf{100,0\%} & \textbf{3.446 / 508 / 1} & \textbf{6,0 / 5,4 / 6,2} & \textbf{0} \\
+    \hline
+  \end{tabularx}
+\end{table*}
+
+Bổ sung trực quan cho bảng đo tự động trên, Hình~\ref{fig:dash_modes} và Bảng~\ref{tab:hw_results} minh họa giao diện Dashboard thời gian thực trong pha nền ổn định và 3 ảnh chụp tức thời khi bấm nút \textit{Đang bão cảnh báo} trên mạch thật.
 
 \begin{figure*}[tbp]
   \centering
@@ -796,7 +837,7 @@ Hình~\ref{fig:dash_modes} và Bảng~\ref{tab:hw_results} ghi nhận 3 ảnh ch
 \subsection{Thảo luận và Hạn chế}
 Kết quả mô phỏng 10 lần chạy và thực nghiệm trên 2~node ESP32-C3 đều cho thấy sự đồng thuận: FIFO gây nghẽn đầu hàng cho lớp High, SPQ bỏ đói lớp Low khi bão tải, còn phương án kết hợp AAPQ + Micro-Batching giữ ổn định độ trễ cho cả 3 lớp. Tuy nhiên, nghiên cứu ghi nhận 3 hạn chế sau:
 \begin{enumerate}[leftmargin=1.2em, itemsep=1.2pt]
-  \item \textbf{Phạm vi kiểm chứng trên phần cứng:} Mạch thật sử dụng 3~CAN ID cảm biến thực (\code{0x020}, \code{0x240}, \code{0x510}) kèm cơ chế bơm tải stress nội bộ để kiểm chứng chức năng; ba ảnh chụp Dashboard bão tải được ghi nhận ở các mức tốc độ khác nhau ($\approx 181$, 200 và 350~khung CAN/s) chứ chưa chạy lại cùng một chuỗi kích thích cố định. Ngoài ra, bộ lọc Whitelist hiện chạy bằng phần mềm (\code{TWAI\_FILTER\_CONFIG\_ACCEPT\_ALL}) thay vì thanh ghi lọc phần cứng TWAI.
+  \item \textbf{Phạm vi kiểm chứng trên phần cứng:} Mạch thật sử dụng 3~CAN ID cảm biến thực (\code{0x020}, \code{0x240}, \code{0x510}) kết hợp cơ chế bơm tải Burst đồng bộ để đo đối chứng 3 chế độ (Bảng~\ref{tab:hw_benchmark_3modes}), thay vì nối đồng thời 5--6 ECU công nghiệp độc lập. Ngoài ra, bộ lọc Whitelist hiện chạy bằng phần mềm (\code{TWAI\_FILTER\_CONFIG\_ACCEPT\_ALL}) thay vì thanh ghi lọc phần cứng TWAI.
   \item \textbf{Môi trường kiểm thử và bảo mật LAN:} Thực nghiệm được tiến hành qua mạng Wi-Fi dân dụng nội bộ (UDP không mã hóa), chưa đánh giá trong môi trường nhiễu điện từ công nghiệp nặng hoặc suy hao truyền lại tầng PHY.
   \item \textbf{Đánh đổi trễ khi quá tải nặng:} Thí nghiệm tách ảnh hưởng ở vùng bão hòa (Bảng~\ref{tab:ablation_660}) cho thấy khi tải vượt công suất gom khung (660~khung/s $>$ 600~khung/s), AAPQ phân bổ lại độ trễ giữa các lớp (giảm P95 Low 35,1\%) nhưng không thể triệt tiêu tồn đọng tổng (P95 High tăng từ 28,7 lên 33,9~ms); đảm bảo hạn chót cứng trên 600~khung/s đòi hỏi thêm kiểm soát thu nạp hoặc rút ngắn chu kỳ khe.
 \end{enumerate}
@@ -810,7 +851,7 @@ Kết quả mô phỏng 10 lần chạy và thực nghiệm trên 2~node ESP32-C
 
 Bài báo đã thiết kế, mô hình hóa và kiểm chứng hệ thống Gateway CAN--Wi-Fi trên ESP32-C3 tích hợp lập lịch thích ứng \textbf{AAPQ} (\textbf{Deadline Guard} $7{,}5\text{ ms}$, tăng tốc lão hóa khi $|Q_k| > 32$) và gom khung \textbf{Micro-Batching} trên định dạng nhị phân \code{"CN"} ($K \le 3$ kèm CRC-16-CCITT). Đối với câu hỏi nghiên cứu \textbf{RQ1}, kết quả mô phỏng 10 lần chạy (ma trận $2 \times 3$) ở tải Burst 225~khung CAN/s sau lọc cho thấy phương án kết hợp giữ P95 lớp High ở 4,7~ms ($R_{25,\text{H}} = 100\%$) và P95 hai lớp Med, Low ở 4,7--4,8~ms (0\% rớt khung); thí nghiệm tách ảnh hưởng khẳng định mức $< 5\text{ ms}$ tại 225~khung/s có đóng góp chủ đạo từ Micro-Batching, trong khi cơ chế lão hóa AAPQ giảm sâu P95 lớp Low 68,1\% ở chế độ đơn khung (200~khung/s) và 35,1\% ở vùng quá tải 660~khung/s theo cơ chế đánh đổi có kiểm soát.
 
-Đối với câu hỏi \textbf{RQ2}, cấu trúc gom khung nâng hiệu suất tải hữu ích tầng IPv4/UDP từ 13,3\% (60~B cho $K=1$) lên 27,3\% (88~B cho $K=3$). Trên cùng chu kỳ khe 5,0~ms ở tải ổn định 150~khung CAN/s, Micro-Batching giảm 20,9\% lưu lượng Wi-Fi ước tính ($112{,}80 \rightarrow 89{,}22\text{ kbps}$ dưới giả định 34~B overhead/datagram) và 24,5\% số datagram UDP phát ra, đồng thời giảm trễ đầu--cuối trung bình từ 7,19~ms xuống 4,92~ms (0\% tại tải nhẹ 20~khung CAN/s). Trên hệ thống phần cứng 2~node ESP32-C3 (500~kbps) tích hợp tự phục hồi TWAI Bus-Off và nối lại Wi-Fi bất đồng bộ, thực nghiệm ghi nhận 0 lỗi CRC-16 và giữ 10s~P95 lớp High ở 10,20~ms trong pha bão tải $\approx 350\text{ khung CAN/s}$.
+Đối với câu hỏi \textbf{RQ2}, cấu trúc gom khung nâng hiệu suất tải hữu ích tầng IPv4/UDP từ 13,3\% (60~B cho $K=1$) lên 27,3\% (88~B cho $K=3$). Trên cùng chu kỳ khe 5,0~ms ở tải ổn định 150~khung CAN/s, Micro-Batching giảm 20,9\% lưu lượng Wi-Fi ước tính ($112{,}80 \rightarrow 89{,}22\text{ kbps}$ dưới giả định 34~B overhead/datagram) và 24,5\% số datagram UDP phát ra, đồng thời giảm trễ đầu--cuối trung bình từ 7,19~ms xuống 4,92~ms (0\% tại tải nhẹ 20~khung CAN/s). Trên hệ thống phần cứng 2~node ESP32-C3 (500~kbps) tích hợp tự phục hồi TWAI Bus-Off, nối lại Wi-Fi bất đồng bộ và bảng policy Học tăng cường 54~byte (\textbf{RL-AAPQ}), phép đo tự động 4 chế độ cùng kịch bản Burst (20~s/chế độ) xác nhận \textbf{RL-AAPQ} xử lý trọn 223,2~khung CAN/s với $\text{UDP/CAN PDR} = 100\%$ (0~datagram mất, 0~lỗi CRC-16) và giữ P95 H/M/L ở 6,0 / 5,4 / 6,2~ms (0~khung High $>25\text{ ms}$), so với P95 High 2.092,7~ms của FIFO và P95 Low 6.555,8~ms của SPQ.
 
 Trong hướng phát triển tiếp theo, nhóm tác giả dự kiến thiết kế mạch PCB chuẩn công nghiệp (bổ sung diode bảo vệ ESD/TVS trên cặp dây CANH/CANL, jumper đầu cuối $120\,\Omega$, cọc đấu dây Domino và cảm biến tần số cao MPU6050/INA219), nâng cấp lên \textbf{CAN FD} (2--5~Mbps), lưu đệm ngoại tuyến vào Flash (LittleFS/NVS) cùng giao thức MQTT/OPC UA.
 

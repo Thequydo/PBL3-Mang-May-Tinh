@@ -173,6 +173,20 @@ void loop() {
   unsigned long nowMs = millis();
   unsigned long nowUs = micros();
 
+  // Tu dong phuc hoi TWAI Bus-Off neu day CAN chap chon hoac Gateway reset
+  static unsigned long lastTwaiCheckMs = 0;
+  if (canReady && (nowMs - lastTwaiCheckMs >= 200)) {
+    lastTwaiCheckMs = nowMs;
+    twai_status_info_t st = {};
+    if (twai_get_status_info(&st) == ESP_OK) {
+      if (st.state == TWAI_STATE_BUS_OFF) {
+        twai_initiate_recovery();
+      } else if (st.state == TWAI_STATE_STOPPED) {
+        twai_start();
+      }
+    }
+  }
+
   // 0. Nhan lenh dieu khien tu Gateway qua CAN (ID 0x700: kich hoat Burst tu Web)
   twai_message_t rx;
   while (canReady && twai_receive(&rx, 0) == ESP_OK) {
@@ -272,10 +286,13 @@ void loop() {
   // 5. In trang thai gon ra Serial moi 1000 ms
   if (nowMs - lastLogMs >= 1000) {
     lastLogMs = nowMs;
-    Serial.printf("[NODE] %s | DHT=%.1fC/%.0f%%(%s) | Sang=%u%%(raw=%u,%s)\n",
+    twai_status_info_t st = {};
+    int cSt = (canReady && twai_get_status_info(&st) == ESP_OK) ? (int)st.state : -1;
+    Serial.printf("[NODE] %s | DHT=%.1fC/%.0f%%(%s) | Sang=%u%%(raw=%u,%s) | CAN(st=%d,e=%lu/%lu)\n",
                   inBurst ? "BURST-225FPS" : "BINH-THUONG ",
                   lastTemp, lastHum, dhtOk ? "OK" : "ERR",
-                  lastBrightPct, lastLightRaw, isDark ? "TOI->LED" : "SANG");
+                  lastBrightPct, lastLightRaw, isDark ? "TOI->LED" : "SANG",
+                  cSt, (unsigned long)st.tx_error_counter, (unsigned long)st.rx_error_counter);
   }
 
   delay(1);

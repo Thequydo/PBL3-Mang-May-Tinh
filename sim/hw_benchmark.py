@@ -24,7 +24,7 @@ import numpy as np
 from can_gateway_engine import crc16_ccitt, unpack_udp_datagram
 
 UDP_PORT = 19555
-POLICY_CODES = [("FIFO", 0), ("SPQ", 1), ("AAPQ_BATCH", 3)]
+POLICY_CODES = [("FIFO", 0), ("SPQ", 1), ("AAPQ_BATCH", 3), ("RL_AAPQ", 4)]
 
 
 def pack_ack_packet(ack_seq: int, echo_ts_us: int, policy_code: int, burst_token: int) -> bytes:
@@ -119,16 +119,16 @@ def run_mode_benchmark(
         except socket.timeout:
             continue
 
-        if len(data) >= 30 and data[:2] == b"ST":
+        if len(data) == 30 and data[:2] == b"ST":
             # Parse rtt & dropped từ gói thống kê ST (30B)
-            try:
-                _, _, _, _, _, _, _, _, drp, _, rtt_t = struct.unpack("!2sBBIIIIIIHH", data[:28])
+            if crc16_ccitt(data[:28]) != int.from_bytes(data[28:], "big"):
+                continue
+            _, policy, _, _, _, drp, _, _, _, _, rtt_t, _ = struct.unpack("!2sBBIII6H", data[:28])
+            if policy == pol_code:
                 oneway_ms = max(0.3, rtt_t / 10.0)
                 if hw_dropped_start is None:
                     hw_dropped_start = drp
                 hw_dropped_end = drp
-            except struct.error:
-                pass
             sock.sendto(pack_ack_packet(last_seq or 0, 0, pol_code, tok if enable_burst else 0), addr)
             continue
 
@@ -145,8 +145,7 @@ def run_mode_benchmark(
                 continue
             seen_seqs.add(seq)
             udp_rx_ok += 1
-            if first_seq is None:
-                first_seq = seq
+            first_seq = seq if first_seq is None else min(first_seq, seq)
             last_seq = seq if last_seq is None else max(last_seq, seq)
 
             k_len = len(parsed["records"])
@@ -161,8 +160,8 @@ def run_mode_benchmark(
     expected_udp = (last_seq - first_seq + 1) if (first_seq is not None and last_seq is not None and last_seq >= first_seq) else udp_rx_ok
     udp_lost = max(0, expected_udp - udp_rx_ok)
     udp_pdr = 100.0 * udp_rx_ok / max(1, expected_udp)
-    can_dropped = max(0, hw_dropped_end - (hw_dropped_start or 0))
-    can_pdr = 100.0 * frames_rx / max(1, frames_rx + can_dropped)
+    can_dropped = None if hw_dropped_start is None else max(0, hw_dropped_end - hw_dropped_start)
+    delivery_est = None if can_dropped is None else 100.0 * frames_rx / max(1, frames_rx + can_dropped)
 
     def stat_p95(vals: List[float]) -> Tuple[float, float]:
         if not vals:
@@ -184,7 +183,7 @@ def run_mode_benchmark(
         "udp_pdr_pct": round(udp_pdr, 2),
         "can_frames_rx": frames_rx,
         "can_dropped_gw": can_dropped,
-        "can_pdr_pct": round(can_pdr, 2),
+        "rx_vs_rx_plus_gw_drops_pct": None if delivery_est is None else round(delivery_est, 2),
         "rx_fps": round(frames_rx / duration_s, 1),
         "k1_pkts": k_counts[1],
         "k2_pkts": k_counts[2],
@@ -247,7 +246,7 @@ def main() -> None:
 
         out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results_csv")
         os.makedirs(out_dir, exist_ok=True)
-        out_csv = os.path.join(out_dir, "hw_benchmark_3modes.csv")
+        out_csv = os.path.join(out_dir, "hw_benchmark_4modes.csv")
         with open(out_csv, "w", newline="", encoding="utf-8") as cf:
             w = csv.DictWriter(cf, fieldnames=list(rows[0].keys()))
             w.writeheader()
@@ -257,7 +256,7 @@ def main() -> None:
         for r in rows:
             print(
                 f"{r['mode']:10s} | {r['rx_fps']:5.1f} fps | UDP PDR={r['udp_pdr_pct']:5.1f}% (lost={r['udp_lost']}, CRC={r['udp_crc_bad']}) | "
-                f"CAN PDR={r['can_pdr_pct']:5.1f}% | K1/2/3={r['k1_pkts']}/{r['k2_pkts']}/{r['k3_pkts']} | "
+                f"GW drops={r['can_dropped_gw']} | K1/2/3={r['k1_pkts']}/{r['k2_pkts']}/{r['k3_pkts']} | "
                 f"P95 H/M/L={r['high_p95_ms']}/{r['med_p95_ms']}/{r['low_p95_ms']} ms (>25ms: {r['high_exceed_25ms']})"
             )
         print(f"Đã lưu CSV tại: {out_csv}")
