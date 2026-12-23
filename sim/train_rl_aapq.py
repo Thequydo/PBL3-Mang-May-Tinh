@@ -32,40 +32,40 @@ from can_gateway_engine import (
     simulate_can_bus_arbitration,
 )
 
-# 6 hành động: (K_max, alpha_scale_med_low, guard_deadline_ms)
+# 6 hành động cố định Micro-Batching K_max=3; RL chỉ điều chỉnh (beta_alpha, tau_guard_ms)
 ACTIONS: List[Tuple[int, float, float]] = [
-    (1, 1.00, 7.5),  # a=0: đơn khung (tải rất nhẹ)
-    (2, 1.00, 7.5),  # a=1: gom vừa K<=2
-    (3, 0.35, 5.0),  # a=2: gom K<=3, bảo vệ chặt High (Guard 5.0 ms)
-    (3, 0.80, 6.5),  # a=3: gom K<=3, cân bằng High/Low
-    (3, 1.25, 7.5),  # a=4: gom K<=3, xả Low chuẩn
-    (3, 2.20, 9.0),  # a=5: gom K<=3, xả Low/Med mạnh khi High rảnh
+    (3, 0.15, 3.5),   # a=0: bảo vệ High nghiêm ngặt
+    (3, 0.40, 5.0),   # a=1: bảo vệ High mạnh
+    (3, 0.75, 6.5),   # a=2: ưu tiên High nhẹ
+    (3, 1.00, 7.5),   # a=3: cấu hình AAPQ+Batch cơ sở
+    (3, 1.60, 9.0),   # a=4: tăng tốc giải phóng Low/Med
+    (3, 2.80, 11.5),  # a=5: giải phóng Low/Med mạnh khi High rảnh
 ]
 NUM_STATES = 54
 NUM_ACTIONS = len(ACTIONS)
-ACTION_SLOTS = 5
+ACTION_SLOTS = 2  # Chu kỳ giữ hành động 2 slot (10 ms)
 INITIAL_RTT_MS = 4.2
 
-def apply_action(sched: GatewayScheduler, action: int) -> None:
-    k, scale, guard = ACTIONS[action]
+def apply_action(sched: GatewayScheduler, action: int, actions=ACTIONS) -> None:
+    k, scale, guard = actions[action]
     sched.max_batch_size = k
     sched.guard_deadline_ms = guard
     sched.aging_alphas[1] = 1.50 * scale
     sched.aging_alphas[2] = 2.00 * scale
 
 
-def encode_state(sched: GatewayScheduler, now_ms: float, rtt_ms: float) -> int:
+def encode_state(sched: GatewayScheduler, now_ms: float, rtt_ms: float = 4.2) -> int:
     qh = len(sched.prio_queues[0])
     qm = len(sched.prio_queues[1])
     ql = len(sched.prio_queues[2])
     wh = max(0.0, now_ms - sched.prio_queues[0][0].bus_done_ms) if qh > 0 else 0.0
     wl = max(0.0, now_ms - sched.prio_queues[2][0].bus_done_ms) if ql > 0 else 0.0
 
-    b_h = 0 if qh == 0 else (2 if (qh > 4 or wh >= 7.5) else 1)
-    b_m = 0 if qm == 0 else (2 if qm >= 16 else 1)
-    b_l = 0 if ql == 0 else (2 if (ql >= 16 or wl >= 100.0) else 1)
-    b_r = 1 if (rtt_ms >= 4.0 or (qh + qm + ql) >= 20) else 0
-    return ((b_h * 3 + b_m) * 3 + b_l) * 2 + b_r
+    b_h = 0 if qh == 0 else (2 if (qh >= 6 or wh >= 8.0) else 1)
+    b_m = 0 if qm < 4 else (2 if qm >= 20 else 1)
+    b_l = 0 if ql < 4 else (2 if (ql >= 20 or wl >= 120.0) else 1)
+    b_p = 1 if ((qh + qm + ql) >= 32 or wh >= 14.0 or rtt_ms >= 8.0) else 0
+    return ((b_h * 3 + b_m) * 3 + b_l) * 2 + b_p
 
 
 def run_rl_episode(
@@ -78,6 +78,8 @@ def run_rl_episode(
     rng: np.random.Generator,
     train: bool = True,
     tx_interval_ms: float = 5.0,
+    *,
+    actions=ACTIONS,
 ) -> Dict[str, object]:
     cloned = [dataclasses.replace(f) for f in bus_frames]
     sched = GatewayScheduler(policy="AAPQ_BATCH")
@@ -90,7 +92,7 @@ def run_rl_episode(
     udp_pkts = 0
     wire_bytes = 0
     total_reward = 0.0
-    action_counts = [0] * NUM_ACTIONS
+    action_counts = [0] * len(actions)
 
     t_ms = tx_interval_ms
     rtt_est = INITIAL_RTT_MS
@@ -109,9 +111,8 @@ def run_rl_episode(
         r_h = float(np.mean(ep_h_waits)) if ep_h_waits else 0.0
         r_m = float(np.mean(ep_m_waits)) if ep_m_waits else 0.0
         r_l = float(np.mean(ep_l_waits)) if ep_l_waits else 0.0
-        q_pen = 0.20 * sum(len(q) for q in sched.prio_queues.values())
-        drop_pen = 35.0 * ep_drops[0] + 10.0 * ep_drops[1] + 5.0 * ep_drops[2]
-        reward = -(2.0 * r_h + 35.0 * ep_h_viol + 0.05 * r_m + 0.12 * r_l + 0.45 * ep_udp + q_pen + drop_pen)
+        drop_pen = 40.0 * ep_drops[0] + 10.0 * ep_drops[1] + 5.0 * ep_drops[2]
+        reward = -(2.8 * r_h + 45.0 * ep_h_viol + 0.04 * r_m + 0.14 * r_l + drop_pen)
         total_reward += reward
         if train:
             future = 0.0 if next_state is None else gamma * float(np.max(q_table[next_state]))
@@ -142,11 +143,11 @@ def run_rl_episode(
                 finish_epoch(next_state)
                 epoch_slots = 0
             if train and rng.random() < epsilon:
-                cur_action = int(rng.integers(0, NUM_ACTIONS))
+                cur_action = int(rng.integers(0, len(actions)))
             else:
                 cur_action = int(np.argmax(q_table[next_state]))
             cur_state = next_state
-            apply_action(sched, cur_action)
+            apply_action(sched, cur_action, actions)
             action_counts[cur_action] += 1
 
         batch = sched.dequeue_batch(t_ms)
@@ -193,35 +194,42 @@ def is_in_burst(t_ms: float) -> bool:
     return 1000.0 <= rem <= 1850.0
 
 
-def main() -> None:
-    print("[RL 1/3] Huấn luyện Tabular Q-Learning (360 episodes đa kịch bản tải)...")
-    rng = np.random.default_rng(2026)
-    q_table = np.full((NUM_STATES, NUM_ACTIONS), -120.0, dtype=np.float64)
-    n_episodes = 360
+def train_q_table(actions=ACTIONS):
+    rng = np.random.default_rng(777)
+    q_table = np.full((NUM_STATES, len(actions)), -80.0, dtype=np.float64)
+    n_episodes = 600
     gamma = 0.94
 
     ep_rewards: List[float] = []
-    # Chuẩn bị sẵn pool workload ngắn (6s/episode) cho Burst 225 & Quá tải 660 fps
+    # Chuẩn bị pool workload (10s/episode) gồm Burst 225 và Quá tải 660 khung/s
     train_pool = []
-    for k in range(10):
+    for k in range(12):
         r_k = np.random.default_rng(9000 + k * 31)
-        b2, _ = simulate_can_bus_arbitration(generate_burst_workload(6.0, r_k))
-        b3, _ = simulate_can_bus_arbitration(generate_overload_660_workload(6.0, r_k))
+        b2, _ = simulate_can_bus_arbitration(generate_burst_workload(10.0, r_k))
+        b3, _ = simulate_can_bus_arbitration(generate_overload_660_workload(10.0, r_k))
         train_pool.extend([b2, b3])
 
     for ep in range(n_episodes):
-        eps = max(0.05, 1.0 - 0.95 * (ep / (0.70 * n_episodes)))
-        lr = max(0.05, 0.25 * (1.0 - 0.75 * (ep / n_episodes)))
+        eps = max(0.05, 0.90 * (0.992 ** ep))
+        lr = max(0.04, 0.25 * (0.995 ** ep))
         bus_f = train_pool[ep % len(train_pool)]
-        out = run_rl_episode(bus_f, 6.0, q_table, eps, lr, gamma, rng, train=True)
+        out = run_rl_episode(bus_f, 10.0, q_table, eps, lr, gamma, rng, train=True, actions=actions)
         ep_rewards.append(float(out["total_reward"]))
+
+    return q_table, ep_rewards, gamma
+
+
+def main() -> None:
+    print("[RL 1/3] Huấn luyện Tabular Q-Learning (600 episodes, K_max=3 cố định, 2 slot/quyết định)...")
+    q_table, ep_rewards, gamma = train_q_table()
+    n_episodes = len(ep_rewards)
 
     # Xuất bảng policy 54 byte (nếu trạng thái chưa thăm, chọn action bảo toàn K=3)
     policy_lut = []
     for s in range(NUM_STATES):
-        if np.allclose(q_table[s], -120.0):
+        if np.allclose(q_table[s], -80.0):
             b_h = s // 18
-            policy_lut.append(2 if b_h == 2 else 4)
+            policy_lut.append(0 if b_h == 2 else 3)
         else:
             policy_lut.append(int(np.argmax(q_table[s])))
         q_table[s, :] = -1e9

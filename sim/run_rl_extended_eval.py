@@ -33,7 +33,7 @@ from can_gateway_engine import (
     pack_udp_datagram,
     simulate_can_bus_arbitration,
 )
-from train_rl_aapq import ACTION_SLOTS, INITIAL_RTT_MS, NUM_ACTIONS, NUM_STATES, apply_action, encode_state
+from train_rl_aapq import ACTIONS, ACTION_SLOTS, INITIAL_RTT_MS, NUM_ACTIONS, NUM_STATES, apply_action, encode_state
 
 
 def rule_based_action(sched: GatewayScheduler, now_ms: float, rtt_ms: float) -> int:
@@ -44,17 +44,17 @@ def rule_based_action(sched: GatewayScheduler, now_ms: float, rtt_ms: float) -> 
     wh = max(0.0, now_ms - sched.prio_queues[0][0].bus_done_ms) if qh > 0 else 0.0
     wl = max(0.0, now_ms - sched.prio_queues[2][0].bus_done_ms) if ql > 0 else 0.0
 
-    if qh > 4 or wh >= 7.5:
-        return 2  # bảo vệ chặt High (Guard = 5.0 ms, K<=3)
-    if ql >= 16 or wl >= 100.0:
-        return 5  # xả mạnh Low/Med khi High rảnh
-    if qm >= 16:
-        return 4  # xả chuẩn
+    if qh >= 6 or wh >= 8.0:
+        return 0  # bảo vệ chặt High (Guard = 3.5 ms, K<=3)
+    if ql >= 20 or wl >= 120.0:
+        return 5  # giải phóng mạnh Low/Med khi High rảnh
+    if qm >= 20:
+        return 4  # tăng tốc giải phóng Med/Low
     if (qh + qm + ql) >= 10:
-        return 3  # cân bằng
+        return 3  # cân bằng cơ sở
     if (qh + qm + ql) >= 4:
-        return 1  # K<=2
-    return 0      # K=1 khi rất nhẹ
+        return 2  # ưu tiên High nhẹ
+    return 3      # mặc định cơ sở K<=3
 
 
 def generate_near_limit_500_workload(duration_s: float, rng: np.random.Generator) -> List[CANFrame]:
@@ -133,6 +133,8 @@ def run_policy_episode(
     q_table: np.ndarray,
     rng: np.random.Generator,
     tx_interval_ms: float = 5.0,
+    *,
+    rl_actions=ACTIONS,
 ) -> Tuple[List[CANFrame], int, int, int]:
     """Chạy 1 lần mô phỏng đồng nhất cho cả 5 phương án; trả về (dispatched, dropped, accepted_in, high_in)."""
     cloned = [dataclasses.replace(f) for f in bus_frames]
@@ -166,7 +168,7 @@ def run_policy_episode(
             else:
                 st = encode_state(sched, t_ms, rtt_est)
                 act = int(np.argmax(q_table[st]))
-            apply_action(sched, act)
+            apply_action(sched, act, rl_actions if method == "RL_AAPQ" else ACTIONS)
 
         batch = sched.dequeue_batch(t_ms)
         if batch:
@@ -212,8 +214,8 @@ def make_plot(rows: List[Dict[str, object]], out_path: str) -> None:
     w = 0.20
 
     for ax, scen, title in [
-        (axes[0], "Dynamic_Variable", "(a) Tải biến động 150→660→225→520 fps"),
-        (axes[1], "Overload_660fps", "(b) Quá tải bão hòa 660 fps"),
+        (axes[0], "Dynamic_Variable", "(a) Tải biến động 150→660→225→520 khung/s"),
+        (axes[1], "Overload_660fps", "(b) Quá tải 660 khung/s"),
     ]:
         h_p95 = [float(get_row(scen, m)["high_p95"]) for m in order]
         h_p99 = [float(get_row(scen, m)["high_p99"]) for m in order]
@@ -230,27 +232,29 @@ def make_plot(rows: List[Dict[str, object]], out_path: str) -> None:
                 hv = bar.get_height()
                 ax.text(
                     bar.get_x() + bar.get_width() / 2,
-                    hv + max(6.0, 0.015 * ax.get_ylim()[1]),
+                    hv + max(8.0, 0.018 * ax.get_ylim()[1]),
                     f"{hv:.0f}",
                     ha="center",
                     va="bottom",
-                    fontsize=6.0,
+                    fontsize=7.6,
+                    fontweight="bold",
                     rotation=90,
                 )
 
-        ax.axhline(25.0, color="#B91C1C", ls="--", lw=1.0, label="Ngưỡng 25 ms")
+        ax.axhline(25.0, color="#B91C1C", ls="--", lw=1.1, label="Ngưỡng 25 ms")
         ax.set_xticks(x)
-        ax.set_xticklabels(labels, fontsize=8.0)
-        ax.set_ylabel("Độ trễ hàng đợi (ms)", fontsize=8.5)
-        ax.set_title(title, fontsize=9.2, fontweight="bold", pad=8)
-        ymax = max(max(l_p99), max(h_p99)) * 1.24
+        ax.set_xticklabels(labels, fontsize=9.2, fontweight="bold")
+        ax.set_ylabel("Độ trễ hàng đợi (ms)", fontsize=9.8)
+        ax.set_title(title, fontsize=10.2, fontweight="bold", pad=8)
+        ax.tick_params(axis="y", labelsize=9.0)
+        ymax = max(max(l_p99), max(h_p99)) * 1.28
         ax.set_ylim(0, max(ymax, 40.0))
         ax.grid(axis="y", alpha=0.3, lw=0.6)
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
 
     handles, leg_labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, leg_labels, loc="upper center", ncol=5, fontsize=7.8, frameon=True, bbox_to_anchor=(0.5, 1.02))
+    fig.legend(handles, leg_labels, loc="upper center", ncol=5, fontsize=9.0, frameon=True, bbox_to_anchor=(0.5, 1.03))
     fig.tight_layout(rect=[0, 0, 1, 0.93])
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     fig.savefig(out_path, dpi=300, bbox_inches="tight")

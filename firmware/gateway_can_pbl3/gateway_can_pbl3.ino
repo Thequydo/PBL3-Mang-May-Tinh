@@ -56,14 +56,14 @@ enum PolicyMode : uint8_t {
 static const char* POLICY_NAMES[5] = {"FIFO", "SPQ", "AAPQ", "AAPQ+Batch", "RL-AAPQ"};
 
 // Bang policy 54 byte huan luyen tu Tabular Q-Learning (sim/train_rl_aapq.py)
-// 6 hanh dong: {K_max, alpha_scale_med_low, guard_deadline_ms}
-static const uint8_t RL_ACT_K[6]     = {1, 2, 3, 3, 3, 3};
-static const float   RL_ACT_ASC[6]   = {1.00f, 1.00f, 0.35f, 0.80f, 1.25f, 2.20f};
-static const float   RL_ACT_GUARD[6] = {7.5f,  7.5f,  5.0f,  6.5f,  7.5f,  9.0f};
+// Co dinh Micro-Batching K_max=3; 6 hanh dong chi dieu chinh {alpha_scale_med_low, guard_deadline_ms}
+static const uint8_t RL_ACT_K[6]     = {3, 3, 3, 3, 3, 3};
+static const float   RL_ACT_ASC[6]   = {0.15f, 0.40f, 0.75f, 1.00f, 1.60f, 2.80f};
+static const float   RL_ACT_GUARD[6] = {3.5f,  5.0f,  6.5f,  7.5f,  9.0f,  11.5f};
 static const uint8_t RL_POLICY_LUT[54] = {
-  5, 2, 4, 4, 4, 4, 3, 1, 3, 3, 1, 2, 4, 4, 4, 4, 4, 3,
-  1, 3, 1, 1, 4, 4, 4, 1, 3, 4, 4, 2, 4, 4, 4, 4, 4, 2,
-  2, 4, 0, 2, 2, 2, 2, 3, 5, 4, 2, 2, 2, 2, 2, 2, 2, 4,
+  0, 3, 3, 3, 2, 3, 1, 3, 3, 3, 0, 4, 3, 3, 3, 3, 0, 0,
+  1, 3, 1, 3, 5, 3, 2, 3, 4, 3, 0, 0, 3, 3, 3, 3, 0, 0,
+  1, 3, 5, 0, 5, 0, 1, 5, 0, 2, 0, 1, 0, 4, 0, 0, 1, 2,
 };
 
 struct QueuedFrame {
@@ -160,7 +160,7 @@ struct PendingRetry {
   int64_t sentUs;
 };
 PendingRetry pendingRetries[RETRY_CAP] = {};
-static constexpr uint8_t RL_ACTION_SLOTS = 5;
+static constexpr uint8_t RL_ACTION_SLOTS = 2;
 uint8_t rlSlotsLeft = 0;
 uint8_t rlAction = 0;
 
@@ -364,11 +364,11 @@ uint8_t rlSelectAction(int64_t nowUs) {
   size_t qh = qPrio[0].size(), qm = qPrio[1].size(), ql = qPrio[2].size();
   float wh = (qh > 0) ? (float)(nowUs - qPrio[0].front().bus_done_us) / 1000.0f : 0.0f;
   float wl = (ql > 0) ? (float)(nowUs - qPrio[2].front().bus_done_us) / 1000.0f : 0.0f;
-  uint8_t bh = (qh == 0) ? 0 : ((qh > 4 || wh >= 7.5f) ? 2 : 1);
-  uint8_t bm = (qm == 0) ? 0 : ((qm >= 16) ? 2 : 1);
-  uint8_t bl = (ql == 0) ? 0 : ((ql >= 16 || wl >= 100.0f) ? 2 : 1);
-  uint8_t br = ((wifiOneWayMs * 2.0f >= 4.0f) || (qh + qm + ql >= 20)) ? 1 : 0;
-  uint8_t idx = (uint8_t)(((bh * 3 + bm) * 3 + bl) * 2 + br);
+  uint8_t bh = (qh == 0) ? 0 : ((qh >= 6 || wh >= 8.0f) ? 2 : 1);
+  uint8_t bm = (qm < 4) ? 0 : ((qm >= 20) ? 2 : 1);
+  uint8_t bl = (ql < 4) ? 0 : ((ql >= 20 || wl >= 120.0f) ? 2 : 1);
+  uint8_t bp = ((qh + qm + ql >= 32) || (wh >= 14.0f) || (wifiOneWayMs * 2.0f >= 8.0f)) ? 1 : 0;
+  uint8_t idx = (uint8_t)(((bh * 3 + bm) * 3 + bl) * 2 + bp);
   return RL_POLICY_LUT[idx < 54 ? idx : 0];
 }
 

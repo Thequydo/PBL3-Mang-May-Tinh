@@ -387,28 +387,28 @@ def main() -> None:
 
     kbps_single = [d["wire_kbps_single"] for d in exp1_summary]
     kbps_batch = [d["wire_kbps_batch"] for d in exp1_summary]
-    b1 = ax1.bar(x - w / 2, kbps_single, w, label="Đóng gói đơn lẻ (1 CAN/UDP)", color=DUT_NAVY, alpha=0.90)
-    b2 = ax1.bar(x + w / 2, kbps_batch, w, label="Đề xuất: Gom khung (AAPQ + Batch)", color=DUT_SLATE, alpha=0.90)
+    b1 = ax1.bar(x - w / 2, kbps_single, w, label="Đơn khung (1 CAN/UDP)", color=DUT_NAVY, alpha=0.90)
+    b2 = ax1.bar(x + w / 2, kbps_batch, w, label="Gom khung (AAPQ + Batch)", color=DUT_SLATE, alpha=0.90)
     ax1.set_xticks(x)
-    ax1.set_xticklabels([f"{fps} fps" for fps in load_levels])
-    ax1.set_ylabel("Băng thông chiếm dụng Wi-Fi (kbps)")
-    ax1.set_title("(a) Băng thông đường truyền thực tế (PDR = 100%)")
+    ax1.set_xticklabels([f"{fps} khung/s" for fps in load_levels])
+    ax1.set_ylabel("Lưu lượng Wi-Fi ước tính (kbps)")
+    ax1.set_title("(a) Lưu lượng Wi-Fi ước tính (PDR = 100%)")
     ax1.grid(axis="y")
     ax1.legend(frameon=True, fontsize=8.5, loc="upper left")
     ax1.set_ylim(0, max(kbps_single) * 1.24)
     for bar in b1:
-        ax1.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 2.5, f"{bar.get_height():.1f}", ha="center", va="bottom", fontsize=8)
+        ax1.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 2.5, f"{bar.get_height():.1f}".replace(".", ","), ha="center", va="bottom", fontsize=8)
     for bar in b2:
-        ax1.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 2.5, f"{bar.get_height():.1f}", ha="center", va="bottom", fontsize=8, color=DUT_NAVY, fontweight="bold")
+        ax1.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 2.5, f"{bar.get_height():.1f}".replace(".", ","), ha="center", va="bottom", fontsize=8, color=DUT_NAVY, fontweight="bold")
 
     udp_s = [d["udp_rate_single"] for d in exp1_summary]
     udp_b = [d["udp_rate_batch"] for d in exp1_summary]
-    b3 = ax2.bar(x - w / 2, udp_s, w, label="Đóng gói đơn lẻ (CSMA/CA cao)", color=DUT_SLATE, alpha=0.90)
-    b4 = ax2.bar(x + w / 2, udp_b, w, label="Đề xuất: Micro-Batching", color=DUT_NAVY, alpha=0.90)
+    b3 = ax2.bar(x - w / 2, udp_s, w, label="Đơn khung (1 CAN/UDP)", color=DUT_SLATE, alpha=0.90)
+    b4 = ax2.bar(x + w / 2, udp_b, w, label="Micro-Batching (K <= 3)", color=DUT_NAVY, alpha=0.90)
     ax2.set_xticks(x)
-    ax2.set_xticklabels([f"{fps} fps" for fps in load_levels])
-    ax2.set_ylabel("Số gói tin UDP phát lên Wi-Fi (pkt/s)")
-    ax2.set_title("(b) Giảm tần suất tranh chấp kênh 802.11 CSMA/CA")
+    ax2.set_xticklabels([f"{fps} khung/s" for fps in load_levels])
+    ax2.set_ylabel("Tần suất gói UDP (pkt/s)")
+    ax2.set_title("(b) Tần suất gói UDP trên kênh 802.11")
     ax2.grid(axis="y")
     ax2.legend(frameon=True, fontsize=8.5, loc="upper left")
     ax2.set_ylim(0, max(udp_s) * 1.24)
@@ -440,22 +440,22 @@ def main() -> None:
     ax1.set_xticks(xp)
     ax1.set_xticklabels(pol_labels, fontsize=10.0, fontweight="bold")
     ax1.set_ylabel("Thời gian chờ tại Gateway (ms)", fontsize=10.5)
-    ax1.set_title("(a) Trễ gói Khẩn cấp (High) trong đợt Burst", fontsize=11.0, fontweight="bold", pad=8)
+    ax1.set_title("(a) Thời gian chờ lớp High trong đợt Burst", fontsize=11.0, fontweight="bold", pad=8)
     ax1.tick_params(axis="both", labelsize=9.5)
     ax1.grid(axis="y")
     ax1.set_ylim(0, max(p95s) * 1.25)
     ax1.legend(frameon=True, fontsize=9.2, loc="upper right")
 
     for bar in r_m:
-        ax1.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.2, f"{bar.get_height():.1f}", ha="center", va="bottom", fontsize=10.0, fontweight="bold")
+        ax1.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.2, f"{bar.get_height():.1f}".replace(".", ","), ha="center", va="bottom", fontsize=10.0, fontweight="bold")
     for bar in r_p:
-        ax1.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.2, f"{bar.get_height():.1f}", ha="center", va="bottom", fontsize=10.0, color=DUT_NAVY, fontweight="bold")
+        ax1.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.2, f"{bar.get_height():.1f}".replace(".", ","), ha="center", va="bottom", fontsize=10.0, color=DUT_NAVY, fontweight="bold")
 
     # Đường biến thiên theo thời gian (0 .. 14 s chứa 3 đợt Burst)
     for pol, lbl, col, lw, ls in [
-        ("FIFO", "FIFO (Vọt trễ > 100 ms)", DUT_BLACK, 1.6, "-"),
+        ("FIFO", "FIFO (Trễ > 100 ms)", DUT_BLACK, 1.6, "-"),
         ("SPQ", "SPQ - Chung 2026", DUT_SLATE, 1.4, "--"),
-        ("AAPQ_BATCH", "AAPQ - Đề xuất (< 5 ms)", DUT_NAVY, 2.4, "-"),
+        ("AAPQ_BATCH", "AAPQ+Batch (< 5 ms)", DUT_NAVY, 2.4, "-"),
     ]:
         tr = [(t, w_h) for (t, w_h, _, _, _) in sample_traces[pol] if t <= 14.0]
         ax2.plot([x[0] for x in tr], [x[1] for x in tr], label=lbl, color=col, linewidth=lw, linestyle=ls)
@@ -469,7 +469,7 @@ def main() -> None:
     ax2.text(11.425, 122.0, "Burst #3", fontsize=9.5, color=DUT_NAVY, ha="center", va="center", fontweight="bold", bbox=burst_box)
     ax2.set_xlabel("Thời gian mô phỏng (s)", fontsize=10.5)
     ax2.set_ylabel("Độ trễ tức thời lớp High (ms)", fontsize=10.5)
-    ax2.set_title("(b) Đáp ứng thời gian thực qua 3 đợt Bão cảnh báo", fontsize=11.0, fontweight="bold", pad=8)
+    ax2.set_title("(b) Đáp ứng thời gian thực qua 3 đợt Burst", fontsize=11.0, fontweight="bold", pad=8)
     ax2.tick_params(axis="both", labelsize=9.5)
     ax2.set_xlim(0, 14.0)
     ax2.set_ylim(0, 138.0)
@@ -482,23 +482,29 @@ def main() -> None:
         fig.savefig(os.path.join(fd, "fig_exp2_high_burst_delay.png"), dpi=300)
     plt.close(fig)
 
-    # --- HÌNH 2a: Biểu đồ cột độc lập cho Slide 13a ---
-    fig_a, ax_a = plt.subplots(figsize=(5.8, 4.3), dpi=300)
-    r_ma = ax_a.bar(xp - wb / 2, means, wb, label="Trễ Trung bình (Mean)", color=DUT_NAVY)
-    r_pa = ax_a.bar(xp + wb / 2, p95s, wb, label="Trễ đuôi phân phối (P95)", color=DUT_SLATE)
-    ax_a.axhline(25.0, color=DUT_BLACK, linestyle="--", linewidth=1.4, label="Ngưỡng an toàn (25 ms)")
-    ax_a.set_xticks(xp)
-    ax_a.set_xticklabels(pol_labels, fontsize=10.0, fontweight="bold")
-    ax_a.set_ylabel("Thời gian chờ tại Gateway (ms)", fontsize=10.5)
-    ax_a.set_title("Trễ gói Khẩn cấp (High) trong đợt Burst", fontsize=11.2, fontweight="bold", pad=8)
-    ax_a.tick_params(axis="both", labelsize=9.5)
+    # --- HÌNH 2a: Biểu đồ cột đủ 6 phương án (Ma trận 2x3 khớp Bảng X) ---
+    plot_6_pols = ["FIFO", "SPQ", "AAPQ", "FIFO_BATCH", "SPQ_BATCH", "AAPQ_BATCH"]
+    pol6_labels = ["FIFO\n(K=1)", "SPQ\n(K=1)", "AAPQ\n(K=1)", "FIFO+Batch\n(K<=3)", "SPQ+Batch\n(K<=3)", "AAPQ+Batch\n(K<=3)"]
+    means6 = [exp2_summary[p]["high_burst_mean"]["mean"] for p in plot_6_pols]
+    p95s6 = [exp2_summary[p]["high_burst_p95"]["mean"] for p in plot_6_pols]
+    xp6 = np.arange(len(plot_6_pols))
+    wb6 = 0.36
+    fig_a, ax_a = plt.subplots(figsize=(6.8, 4.1), dpi=300)
+    r_ma = ax_a.bar(xp6 - wb6 / 2, means6, wb6, label="Trung bình (Mean)", color=DUT_NAVY)
+    r_pa = ax_a.bar(xp6 + wb6 / 2, p95s6, wb6, label="Phân vị P95", color=DUT_SLATE)
+    ax_a.axhline(25.0, color=DUT_BLACK, linestyle="--", linewidth=1.3, label="Ngưỡng 25 ms")
+    ax_a.set_xticks(xp6)
+    ax_a.set_xticklabels(pol6_labels, fontsize=8.6, fontweight="bold")
+    ax_a.set_ylabel("Thời gian chờ lớp High (ms)", fontsize=10.0)
+    ax_a.set_title("Thời gian chờ lớp High trong pha Burst 225 khung/s (Ma trận 2x3)", fontsize=10.2, fontweight="bold", pad=8)
+    ax_a.tick_params(axis="both", labelsize=9.0)
     ax_a.grid(axis="y")
-    ax_a.set_ylim(0, max(p95s) * 1.25)
-    ax_a.legend(frameon=True, fontsize=9.0, loc="upper right")
+    ax_a.set_ylim(0, max(p95s6) * 1.24)
+    ax_a.legend(frameon=True, fontsize=8.8, loc="upper right")
     for bar in r_ma:
-        ax_a.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.2, f"{bar.get_height():.1f}", ha="center", va="bottom", fontsize=10.0, fontweight="bold")
+        ax_a.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.4, f"{bar.get_height():.1f}".replace(".", ","), ha="center", va="bottom", fontsize=8.0, fontweight="bold")
     for bar in r_pa:
-        ax_a.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.2, f"{bar.get_height():.1f}", ha="center", va="bottom", fontsize=10.0, color=DUT_NAVY, fontweight="bold")
+        ax_a.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.4, f"{bar.get_height():.1f}".replace(".", ","), ha="center", va="bottom", fontsize=8.0, color=DUT_NAVY, fontweight="bold")
     fig_a.tight_layout(pad=1.0)
     for fd in fig_dirs:
         fig_a.savefig(os.path.join(fd, "fig_exp2_high_burst_bar.pdf"))
@@ -508,22 +514,22 @@ def main() -> None:
     # --- HÌNH 2b: Biểu đồ đường thời gian thực độc lập cho Slide 13b ---
     fig_b, ax_b = plt.subplots(figsize=(11.2, 3.8), dpi=300)
     for pol, lbl, col, lw, ls in [
-        ("FIFO", "FIFO (Vọt trễ > 100 ms)", DUT_BLACK, 1.8, "-"),
-        ("SPQ", "SPQ - Chung 2026", DUT_SLATE, 1.5, "--"),
-        ("AAPQ_BATCH", "AAPQ - Đề xuất (< 5 ms)", DUT_NAVY, 2.5, "-"),
+        ("FIFO", "FIFO (K=1)", DUT_BLACK, 1.8, "-"),
+        ("SPQ", "SPQ (K=1)", DUT_SLATE, 1.5, "--"),
+        ("AAPQ_BATCH", "AAPQ+Batch (K<=3)", DUT_NAVY, 2.5, "-"),
     ]:
         tr = [(t, w_h) for (t, w_h, _, _, _) in sample_traces[pol] if t <= 14.0]
         ax_b.plot([x[0] for x in tr], [x[1] for x in tr], label=lbl, color=col, linewidth=lw, linestyle=ls)
-    ax_b.axhline(25.0, color=DUT_BLACK, linestyle=":", linewidth=1.4, label="Ngưỡng an toàn (25 ms)")
+    ax_b.axhline(25.0, color=DUT_BLACK, linestyle=":", linewidth=1.4, label="Ngưỡng 25 ms")
     for bs in (1.0, 6.0, 11.0):
         ax_b.axvspan(bs, bs + 0.85, color="#E2E8F0", alpha=0.5)
     burst_box_b = dict(boxstyle="round,pad=0.25", facecolor="#F8FAFC", edgecolor=DUT_NAVY, linewidth=0.8, alpha=0.95)
     ax_b.text(1.425, 122.0, "Burst #1", fontsize=10.5, color=DUT_NAVY, ha="center", va="center", fontweight="bold", bbox=burst_box_b)
-    ax_b.text(6.425, 122.0, "Burst #2", fontsize=10.5, color=DUT_NAVY, ha="center", fontweight="bold", bbox=burst_box_b)
+    ax_b.text(6.425, 122.0, "Burst #2", fontsize=10.5, color=DUT_NAVY, ha="center", va="center", fontweight="bold", bbox=burst_box_b)
     ax_b.text(11.425, 122.0, "Burst #3", fontsize=10.5, color=DUT_NAVY, ha="center", va="center", fontweight="bold", bbox=burst_box_b)
     ax_b.set_xlabel("Thời gian mô phỏng (s)", fontsize=10.5)
     ax_b.set_ylabel("Độ trễ tức thời lớp High (ms)", fontsize=10.5)
-    ax_b.set_title("Đáp ứng thời gian thực qua 3 đợt Bão cảnh báo", fontsize=11.5, fontweight="bold", pad=8)
+    ax_b.set_title("Đáp ứng thời gian thực qua 3 đợt Burst", fontsize=11.5, fontweight="bold", pad=8)
     ax_b.tick_params(axis="both", labelsize=9.5)
     ax_b.set_xlim(0, 14.0)
     ax_b.set_ylim(0, 138.0)
@@ -538,41 +544,41 @@ def main() -> None:
     # --- HÌNH 3: Kịch bản 2 - Đánh giá Chống đói tài nguyên (Medium & Low P95 / Max) ---
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.6, 3.85), dpi=300)
     comp_pols = ["SPQ", "AAPQ", "AAPQ_BATCH"]
-    comp_names = ["SPQ (Chung 2026)\n[Đói tài nguyên]", "AAPQ (Đơn khung)\n[Có Aging động]", "AAPQ + Batch\n[Gom khung]"]
+    comp_names = ["SPQ (K=1)", "AAPQ (K=1)", "AAPQ+Batch (K<=3)"]
     xc = np.arange(len(comp_pols))
     wc = 0.34
 
     med_p95 = [exp2_summary[p]["med_wait_p95"]["mean"] for p in comp_pols]
     med_max = [exp2_summary[p]["med_wait_max"]["mean"] for p in comp_pols]
-    m1 = ax1.bar(xc - wc / 2, med_p95, wc, label="Trễ P95 lớp Medium", color=DUT_NAVY)
-    m2 = ax1.bar(xc + wc / 2, med_max, wc, label="Trễ Cực đại (Max) lớp Medium", color=DUT_SLATE)
+    m1 = ax1.bar(xc - wc / 2, med_p95, wc, label="P95 lớp Medium", color=DUT_NAVY)
+    m2 = ax1.bar(xc + wc / 2, med_max, wc, label="Max lớp Medium", color=DUT_SLATE)
     ax1.set_xticks(xc)
     ax1.set_xticklabels(comp_names, fontsize=8.6)
     ax1.set_ylabel("Thời gian chờ hàng đợi (ms)")
-    ax1.set_title("(a) Thời gian chờ của lớp Medium (Đánh đổi trễ)")
+    ax1.set_title("(a) Thời gian chờ của lớp Medium")
     ax1.grid(axis="y")
     ax1.set_ylim(0, max(med_max) * 1.24)
     ax1.legend(frameon=True, fontsize=8.3)
     for bar in m1:
-        ax1.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 2.0, f"{bar.get_height():.1f}", ha="center", va="bottom", fontsize=8, fontweight="bold")
+        ax1.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 2.0, f"{bar.get_height():.1f}".replace(".", ","), ha="center", va="bottom", fontsize=8, fontweight="bold")
     for bar in m2:
-        ax1.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 2.0, f"{bar.get_height():.1f}", ha="center", va="bottom", fontsize=8, color=DUT_NAVY, fontweight="bold")
+        ax1.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 2.0, f"{bar.get_height():.1f}".replace(".", ","), ha="center", va="bottom", fontsize=8, color=DUT_NAVY, fontweight="bold")
 
     low_p95 = [exp2_summary[p]["low_wait_p95"]["mean"] for p in comp_pols]
     low_max = [exp2_summary[p]["low_wait_max"]["mean"] for p in comp_pols]
-    l1 = ax2.bar(xc - wc / 2, low_p95, wc, label="Trễ P95 lớp Telemetry (Low)", color=DUT_NAVY)
-    l2 = ax2.bar(xc + wc / 2, low_max, wc, label="Trễ Cực đại (Max) lớp Low", color=DUT_SLATE)
+    l1 = ax2.bar(xc - wc / 2, low_p95, wc, label="P95 lớp Low", color=DUT_NAVY)
+    l2 = ax2.bar(xc + wc / 2, low_max, wc, label="Max lớp Low", color=DUT_SLATE)
     ax2.set_xticks(xc)
     ax2.set_xticklabels(comp_names, fontsize=8.6)
     ax2.set_ylabel("Thời gian chờ hàng đợi (ms)")
-    ax2.set_title("(b) Giảm thời gian chờ của lớp Giám sát (Low)")
+    ax2.set_title("(b) Thời gian chờ của lớp Low")
     ax2.grid(axis="y")
     ax2.set_ylim(0, max(low_max) * 1.24)
     ax2.legend(frameon=True, fontsize=8.3)
     for bar in l1:
-        ax2.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 2.5, f"{bar.get_height():.1f}", ha="center", va="bottom", fontsize=8, fontweight="bold")
+        ax2.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 2.5, f"{bar.get_height():.1f}".replace(".", ","), ha="center", va="bottom", fontsize=8, fontweight="bold")
     for bar in l2:
-        ax2.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 2.5, f"{bar.get_height():.1f}", ha="center", va="bottom", fontsize=8, color=DUT_NAVY, fontweight="bold")
+        ax2.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 2.5, f"{bar.get_height():.1f}".replace(".", ","), ha="center", va="bottom", fontsize=8, color=DUT_NAVY, fontweight="bold")
 
     fig.tight_layout(pad=1.2)
     for fd in fig_dirs:
@@ -591,23 +597,25 @@ def main() -> None:
         ax1.plot([p[0] for p in tr_q], [p[1] for p in tr_q], label=lbl, color=col, linestyle=ls, linewidth=lw)
     for bs in (1.0, 6.0, 11.0):
         ax1.axvspan(bs, bs + 0.85, color="#E2E8F0", alpha=0.45)
-    ax1.set_xlabel("Thời gian mô phỏng (s)")
-    ax1.set_ylabel("Độ sâu hàng đợi (khung CAN)")
-    ax1.set_title("(a) Độ sâu hàng đợi theo thời gian (Burst 225 fps)")
+    ax1.set_xlabel("Thời gian mô phỏng (s)", fontsize=10.5)
+    ax1.set_ylabel("Độ sâu hàng đợi (khung CAN)", fontsize=10.5)
+    ax1.set_title("(a) Độ sâu hàng đợi theo thời gian (Burst 225 khung/s)", fontsize=10.8, fontweight="bold")
+    ax1.tick_params(axis="both", labelsize=9.5)
     ax1.grid(True)
-    ax1.legend(frameon=True, fontsize=8.0, loc="upper right")
+    ax1.legend(frameon=True, fontsize=9.0, loc="upper right")
 
     lx = [r["load_fps"] for r in exp4_loss_summary]
-    ax2.plot(lx, [r["FIFO_loss_pct"] for r in exp4_loss_summary], marker="o", color=DUT_BLACK, linestyle="--", linewidth=1.7, label="FIFO / SPQ / AAPQ (K=1, 200 fps)")
-    ax2.plot(lx, [r["AAPQ_BATCH_loss_pct"] for r in exp4_loss_summary], marker="s", color=DUT_NAVY, linestyle="-", linewidth=2.2, label="AAPQ + Batch (K<=3, 600 fps)")
+    ax2.plot(lx, [r["FIFO_loss_pct"] for r in exp4_loss_summary], marker="o", color=DUT_BLACK, linestyle="--", linewidth=1.8, label="FIFO / SPQ / AAPQ (K=1, 200 khung/s)")
+    ax2.plot(lx, [r["AAPQ_BATCH_loss_pct"] for r in exp4_loss_summary], marker="s", color=DUT_NAVY, linestyle="-", linewidth=2.3, label="AAPQ+Batch (K<=3, 600 khung/s)")
     ax2.axvline(200, color=DUT_SLATE, linestyle=":", linewidth=1.2)
     ax2.axvline(600, color=DUT_NAVY, linestyle=":", linewidth=1.2)
-    ax2.set_xlabel("Tải đầu vào CAN (khung/s)")
-    ax2.set_ylabel("Tỷ lệ mất khung do tràn đệm (%)")
-    ax2.set_title("(b) Tỷ lệ mất khung theo tải đầu vào (150–900 fps)")
+    ax2.set_xlabel("Tải đầu vào CAN (khung/s)", fontsize=10.5)
+    ax2.set_ylabel("Tỷ lệ mất khung do tràn buffer (%)", fontsize=10.5)
+    ax2.set_title("(b) Tỷ lệ mất khung theo tải đầu vào (150–900 khung/s)", fontsize=10.8, fontweight="bold")
+    ax2.tick_params(axis="both", labelsize=9.5)
     ax2.set_ylim(-2, 85)
     ax2.grid(True)
-    ax2.legend(frameon=True, fontsize=8.0, loc="upper left")
+    ax2.legend(frameon=True, fontsize=9.0, loc="upper left")
 
     fig.tight_layout(pad=1.2)
     for fd in fig_dirs:

@@ -55,7 +55,7 @@ PRIO_NAMES = {0: "HIGH", 1: "MEDIUM", 2: "LOW"}
 class SharedMonitorState:
     def __init__(self) -> None:
         self.lock = threading.Lock()
-        self.policy = "AAPQ"
+        self.policy = "AAPQ_BATCH"
         self.burst_until = 0.0
         self.burst_token = 0
         self.bench_start = 0.0
@@ -1043,13 +1043,13 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     <div class="topbar-right">
       <div class="segmented-control" role="group" aria-label="Thuật toán lập lịch">
         <button class="seg-btn" id="pol-FIFO" onclick="setPol('FIFO')">FIFO</button>
-        <button class="seg-btn" id="pol-SPQ" onclick="setPol('SPQ')">SPQ (Chung 2026)</button>
-        <button class="seg-btn active" id="pol-AAPQ" onclick="setPol('AAPQ')">AAPQ</button>
-        <button class="seg-btn" id="pol-RL_AAPQ" onclick="setPol('RL_AAPQ')">RL-AAPQ (AI)</button>
+        <button class="seg-btn" id="pol-SPQ" onclick="setPol('SPQ')">SPQ</button>
+        <button class="seg-btn active" id="pol-AAPQ_BATCH" onclick="setPol('AAPQ_BATCH')">AAPQ+Batch</button>
+
       </div>
       <button class="btn-burst" id="btn-burst" onclick="triggerBurst()">
         <span class="burst-dot"></span>
-        <span id="burst-text">Bão cảnh báo</span>
+        <span id="burst-text">Burst</span>
       </button>
     </div>
   </header>
@@ -1362,13 +1362,13 @@ window.addEventListener('resize', () => drawChart(lastHist));
 function refresh() {
   fetch('/api/state').then(r => r.json()).then(d => {
     // 1. Controls
-    ['FIFO', 'SPQ', 'AAPQ', 'RL_AAPQ'].forEach(p => {
+    ['FIFO', 'SPQ', 'AAPQ_BATCH'].forEach(p => {
       const el = document.getElementById('pol-' + p);
-      if (el) el.classList.toggle('active', (p === 'AAPQ') ? (d.policy === 'AAPQ_BATCH' || d.policy === 'AAPQ') : (d.policy === p));
+      if (el) el.classList.toggle('active', (p === 'AAPQ_BATCH') ? (d.policy === 'AAPQ_BATCH' || d.policy === 'AAPQ') : (d.policy === p));
     });
     const burstBtn = document.getElementById('btn-burst');
     burstBtn.classList.toggle('firing', !!d.in_burst);
-    document.getElementById('burst-text').textContent = d.in_burst ? 'Đang bão cảnh báo' : 'Bão cảnh báo';
+    document.getElementById('burst-text').textContent = d.in_burst ? 'Đang Burst' : 'Burst';
 
     const modeTag = document.getElementById('mode-tag');
     modeTag.textContent = d.hw_mode ? (d.esp_connected ? 'Phần cứng ESP32 · Online' : 'Phần cứng ESP32 · Offline') : 'Mô phỏng';
@@ -1452,7 +1452,7 @@ function refresh() {
     drawChart(d.history);
 
     // 7. Chân trang
-    document.getElementById('ft-pol').textContent = (d.policy === 'AAPQ_BATCH' || d.policy === 'AAPQ') ? 'AAPQ (Đề xuất)' : d.policy;
+    document.getElementById('ft-pol').textContent = (d.policy === 'AAPQ_BATCH' || d.policy === 'AAPQ') ? 'AAPQ+Batch' : d.policy;
     const ftPromo = document.getElementById('ft-promo');
     const promoCnt = d.promotions || 0;
     const retxCnt = d.hw_retx || 0;
